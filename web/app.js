@@ -1,3 +1,4 @@
+import { dismissOnBackdrop, setButtonBusy } from "./app-kit.js";
 import { presentation, connectionChecksPassed, CHECK_FRESHNESS_SECONDS } from "./policy.js";
 import { submitOnce } from "./recovery.js";
 
@@ -32,7 +33,6 @@ let historyBefore = null;
 let lastRun = null;
 let freshnessTimer = null;
 let dialogOpener = null;
-let backdropPointer = false;
 let checkFailed = false;
 let recoveryBusy = false;
 let retryAt = 0;
@@ -384,7 +384,7 @@ function buttons() {
   manual.hidden = !canManual;
   manual.disabled = !canManual || pending || !!preparation || recoveryBlocked();
   manual.textContent = preparation ? "Connecting…" : "Connect with SSH";
-  byId("check-connections").disabled = !sharedConnection || !!checkAbort || pending || !!preparation || dialog.open;
+  setButtonBusy(byId("check-connections"), !!checkAbort, !sharedConnection || pending || !!preparation || dialog.open);
   byId("cancel-recovery").disabled = pending;
   byId("refresh").disabled = pending || !!preparation;
 }
@@ -464,7 +464,6 @@ function clearGrant() {
   clearTimeout(expiry);
   if (dialog.open) dialog.close();
   if (wasPreparing && !pending) { localStage = null; renderActivity(); }
-  backdropPointer = false;
   buttons();
   if (wasOpen) {
     dialogOpener = null;
@@ -726,20 +725,9 @@ function dismissRecovery() {
   recoveryNeedsAttention = false;
   clearGrant();
 }
-function outsideDialog(event) {
-  if (event.target !== dialog || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return false;
-  const box = dialog.getBoundingClientRect();
-  return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
-}
 byId("cancel-recovery").addEventListener("click", dismissRecovery);
 dialog.addEventListener("cancel", event => { event.preventDefault(); dismissRecovery(); });
-dialog.addEventListener("pointerdown", event => { backdropPointer = outsideDialog(event); });
-dialog.addEventListener("pointercancel", () => { backdropPointer = false; });
-dialog.addEventListener("click", event => {
-  const dismiss = backdropPointer && outsideDialog(event);
-  backdropPointer = false;
-  if (dismiss) dismissRecovery();
-});
+dismissOnBackdrop(dialog, dismissRecovery);
 function suspend() {
   cancelChecks(); historyAbort?.abort(); refreshAbort?.abort(); recoveryAbort?.abort();
   clearTimeout(recoveryTimer);
