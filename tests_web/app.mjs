@@ -31,6 +31,7 @@ class Element {
     await this.fire("click", { ...pointer, ...end });
   }
   addEventListener(name, callback) { this.listeners.set(name, callback); }
+  removeEventListener(name, callback) { if (this.listeners.get(name) === callback) this.listeners.delete(name); }
   async fire(name, values = {}) {
     const event = {target:this, defaultPrevented:false, preventDefault() {this.defaultPrevented=true;}, ...values};
     await this.listeners.get(name)?.(event);
@@ -81,10 +82,20 @@ const tick = async delay => {
   cadenceTimers.delete(timer);
   await timer.callback();
 };
-globalThis.document = {hidden: false, documentElement: {dataset: {}},
-  createElement: () => new Element(),
+globalThis.document = {hidden: false, documentElement: {dataset: {}}, baseURI: "https://example.invalid/",
+  createElement: () => new Element(), querySelector: () => null,
   getElementById: element, addEventListener: visibility.addEventListener.bind(visibility)};
-globalThis.window = {addEventListener: windowEvents.addEventListener.bind(windowEvents)};
+globalThis.location = new URL(document.baseURI);
+const entries = [{ url: location.href, state: null }];
+globalThis.history = {
+  get state() { return entries.at(-1).state; },
+  pushState(state, _, url) { location.href = new URL(url, location).href; entries.push({url:location.href,state}); },
+  replaceState(state, _, url) { location.href = new URL(url, location).href; entries[entries.length - 1] = {url:location.href,state}; },
+  back() { if (entries.length > 1) { entries.pop(); location.href = entries.at(-1).url; void windowEvents.fire("popstate"); } },
+};
+globalThis.window = { location, history, addEventListener: windowEvents.addEventListener.bind(windowEvents),
+  removeEventListener: windowEvents.removeEventListener.bind(windowEvents) };
+window.parent = window;
 let state = "unknown";
 let runtimeCheck = null;
 const connection = {host:"mac.example.invalid",port:22,username:"fixture-user",tailscale_host:"100.64.0.2"};
@@ -92,6 +103,7 @@ let trust = "trusted";
 let failStatus = false;
 let deferred = null;
 let attempts = 0;
+let sessions = 0;
 let trusts = 0;
 let checks = 0;
 let checkDeferred = null;
@@ -130,6 +142,7 @@ globalThis.fetch = async (path, options) => {
       runtime_check: runtimeCheck, transport_ready: true, manual_ready: true, connection, configuration_errors: [], configuration_notes:[]})};
   }
   if (path === "v1/session" || path === "v1/manual/session") {
+    sessions++;
     if (sessionError) return {ok:false,status:sessionError.status,json:async()=>({error_code:sessionError.code})};
     if (deferred) return deferred;
     return {ok: true, json: async () => ({nonce: "a".repeat(64), expires_in: 60, target: target()})};
@@ -150,6 +163,18 @@ globalThis.fetch = async (path, options) => {
   return {ok: true, json: async () => ({outcome: path === "v1/unlock" ? "booting" : "authenticated"})};
 };
 await import("../web/app.js");
+const preparedBeforeBookmark = sessions;
+location.hash = "/manual-ssh";
+await windowEvents.fire("hashchange");
+assert.equal(element("recovery").open, true);
+assert.equal(element("prepare-recovery").hidden, false);
+assert.equal(element("recovery-credentials").hidden, true);
+assert.equal(sessions, preparedBeforeBookmark);
+assert.equal(element("password").value, "");
+await element("cancel-recovery").fire("click");
+assert.equal(element("recovery").open, false);
+assert.equal(location.hash, "");
+
 assert.equal(element("manual-unlock").parentElement,element("manual-top"));
 assert.equal(element("manual-unlock").open,true);
 assert.equal(element("connection-checks").open,true);

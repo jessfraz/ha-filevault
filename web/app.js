@@ -1,4 +1,4 @@
-import { dismissOnBackdrop, setButtonBusy } from "./app-kit.js";
+import { createAppNavigation, dismissOnBackdrop, isPlainNavigationClick, setButtonBusy } from "./app-kit.js";
 import { presentation, connectionChecksPassed, CHECK_FRESHNESS_SECONDS } from "./policy.js";
 import { submitOnce } from "./recovery.js";
 
@@ -44,6 +44,54 @@ let recoveryAbort = null;
 let activity = null;
 let activityKey = null;
 let localStage = null;
+
+const home = { mode: null };
+let recoveryRoute = home;
+const navigation = createAppNavigation({
+  scope: "filevault",
+  parse: (path) => path === "/" ? home : path === "/unlock" ? { mode: "automatic" }
+    : path === "/manual-ssh" ? { mode: "manual" } : null,
+  format: (route) => route.mode === "manual" ? "/manual-ssh" : route.mode === "automatic" ? "/unlock" : "/",
+  fallback: () => home,
+  render: renderRecoveryRoute,
+  onHostChange: updateHomeLink,
+});
+
+function updateHomeLink() {
+  const link = document.querySelector(".wordmark");
+  if (link) link.href = navigation.url(home);
+}
+
+function renderRecoveryRoute(route, opener) {
+  const previous = recoveryRoute;
+  recoveryRoute = route;
+  if (!route.mode) {
+    if (previous.mode || dialog.open) clearGrant();
+    return;
+  }
+  if (nonce && mode === route.mode) {
+    if (!dialog.open) dialog.showModal();
+    return;
+  }
+  if (mode && mode !== route.mode) clearGrant();
+  if (pending || preparation || dialog.open) return;
+  dialogOpener = opener ?? (route.mode === "manual" ? manual : unlock);
+  byId("recovery-title").textContent = route.mode === "manual" ? "Manual SSH unlock" : "Unlock FileVault";
+  byId("attempt-help").textContent = "Start a new connection when you’re ready.";
+  byId("recovery-status").textContent = "";
+  byId("recovery-credentials").hidden = true;
+  byId("password-help").hidden = true;
+  byId("submit-recovery").hidden = true;
+  byId("prepare-recovery").hidden = false;
+  dialog.showModal();
+  buttons();
+  (byId("prepare-recovery").disabled ? byId("cancel-recovery") : byId("prepare-recovery")).focus();
+}
+
+function clearRecoveryRoute() {
+  clearGrant();
+  if (recoveryRoute.mode) navigation.go(home, { replace: true });
+}
 
 const outcomeNotices = {
   running: "The Mac is running. Its normal SSH runtime responded after the password attempt.",
@@ -385,6 +433,7 @@ function buttons() {
   manual.disabled = !canManual || pending || !!preparation || recoveryBlocked();
   manual.textContent = preparation ? "Connecting…" : "Connect with SSH";
   setButtonBusy(byId("check-connections"), !!checkAbort, !sharedConnection || pending || !!preparation || dialog.open);
+  byId("prepare-recovery").disabled = pending || !!preparation || recoveryBlocked() || (recoveryRoute.mode === "manual" ? !canManual : !canUnlock);
   byId("cancel-recovery").disabled = pending;
   byId("refresh").disabled = pending || !!preparation;
 }
@@ -461,6 +510,8 @@ function clearGrant() {
   hostTrusted = false;
   password.disabled = false;
   byId("recovery-credentials").hidden = false;
+  byId("submit-recovery").hidden = false;
+  byId("prepare-recovery").hidden = true;
   clearTimeout(expiry);
   if (dialog.open) dialog.close();
   if (wasPreparing && !pending) { localStage = null; renderActivity(); }
@@ -484,7 +535,7 @@ function render(report) {
   canUnlock = view.canUnlock;
   if (typeof report?.manual_ready === "boolean") canManual = report.manual_ready;
   if (report) configuration(report);
-  if ((mode === "automatic" && !canUnlock) || (mode === "manual" && !canManual)) clearGrant();
+  if ((mode === "automatic" && !canUnlock) || (mode === "manual" && !canManual)) clearRecoveryRoute();
   buttons();
   if (report?.version) byId("app-version").textContent = report.version;
   byId("transport").textContent = sharedConnection?.tailscale_host
@@ -600,7 +651,7 @@ async function prepare(selectedMode) {
       password.disabled = !hostTrusted;
     }
     nonce = grant.nonce;
-    expiry = setTimeout(clearGrant, 60_000);
+    expiry = setTimeout(clearRecoveryRoute, 60_000);
     byId("manual-details").hidden = selectedMode !== "manual";
     byId("recovery-title").textContent = selectedMode === "manual" ? "Manual SSH unlock" : "Unlock FileVault";
     byId("attempt-help").textContent = selectedMode === "manual"
@@ -610,13 +661,13 @@ async function prepare(selectedMode) {
     byId("submit-recovery").textContent = selectedMode === "manual" ? "Send one SSH attempt" : "Unlock";
     byId("submit-recovery").disabled = selectedMode === "manual";
     byId("recovery-status").textContent = "";
-    dialog.showModal();
+    navigation.go({ mode: selectedMode }, { opener: dialogOpener });
     if (selectedMode === "manual") (hostTrusted ? confirmation : byId("host-confirm")).focus();
     else password.focus();
   } catch (error) {
     if (preparation === abort) {
       const timedOut = abort.signal.aborted;
-      clearGrant();
+      clearRecoveryRoute();
       localStage = timedOut
         ? "The SSH connection timed out. No password was sent. Check the Mac's LAN connection and try again."
         : error instanceof ConnectionFailure ? error.message
@@ -639,6 +690,7 @@ byId("check-connections").addEventListener("click", checkConnections);
 byId("history-more").addEventListener("click", () => loadHistory(true));
 unlock.addEventListener("click", () => prepare("automatic"));
 manual.addEventListener("click", () => prepare("manual"));
+byId("prepare-recovery").addEventListener("click", () => { if (recoveryRoute.mode) return prepare(recoveryRoute.mode); });
 confirmation.addEventListener("change", () => {
   byId("submit-recovery").disabled = pending || recoveryBlocked() || (mode === "manual" && (!confirmation.checked || !hostTrusted));
 });
@@ -667,7 +719,7 @@ byId("trust-host").addEventListener("click", async () => {
     byId("submit-recovery").disabled = !confirmation.checked;
     password.focus();
   } catch {
-    clearGrant();
+    clearRecoveryRoute();
     notice("Server identity confirmation did not complete. Connect again explicitly; no password was sent.", true);
   } finally {
     clearTimeout(timer);
@@ -679,7 +731,7 @@ byId("recovery-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!nonce || pending || !mode) { password.value = ""; return; }
   if (recoveryBlocked()) {
-    clearGrant();
+    clearRecoveryRoute();
     notice(connectionErrors[recoveryBusy ? "busy" : "cooldown"], true);
     return;
   }
@@ -688,7 +740,7 @@ byId("recovery-form").addEventListener("submit", async (event) => {
     byId("recovery-status").textContent = "Confirm this target before sending a password.";
     return;
   }
-  if ((mode === "automatic" && !canUnlock) || (mode === "manual" && !canManual)) { clearGrant(); return; }
+  if ((mode === "automatic" && !canUnlock) || (mode === "manual" && !canManual)) { clearRecoveryRoute(); return; }
   pending = true;
   const grant = nonce;
   const selectedMode = mode;
@@ -709,7 +761,7 @@ byId("recovery-form").addEventListener("submit", async (event) => {
   scheduleRecovery();
   const outcome = await submitOnce(password, grant, fetch, selectedMode);
   pending = false;
-  clearGrant();
+  clearRecoveryRoute();
   confirmation.disabled = false;
   localStage = outcomeNotices[outcome] || connectionErrors[outcome];
   notice(localStage, Object.hasOwn(connectionErrors, outcome) || ["rejected", "timed_out", "unconfirmed", "unknown"].includes(outcome));
@@ -724,6 +776,7 @@ function dismissRecovery() {
   }
   recoveryNeedsAttention = false;
   clearGrant();
+  if (recoveryRoute.mode) navigation.backTo(home);
 }
 byId("cancel-recovery").addEventListener("click", dismissRecovery);
 dialog.addEventListener("cancel", event => { event.preventDefault(); dismissRecovery(); });
@@ -738,6 +791,13 @@ function suspend() {
 window.addEventListener("pagehide", suspend);
 document.addEventListener("visibilitychange", async () => {
   if (document.hidden) suspend();
-  else { renderAvailability(); await Promise.allSettled([loadRecovery(), refresh()]); }
+  else { navigation.restore(); renderAvailability(); await Promise.allSettled([loadRecovery(), refresh()]); }
 });
+updateHomeLink();
+document.querySelector(".wordmark")?.addEventListener("click", (event) => {
+  if (!isPlainNavigationClick(event)) return;
+  event.preventDefault();
+  navigation.go(home);
+});
+navigation.start();
 await Promise.allSettled([loadRecovery(), refresh()]);
