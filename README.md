@@ -17,6 +17,15 @@ Synthetic preview. [Mobile layout](docs/screenshots/status-mobile.png),
 [dark theme](docs/screenshots/status-dark.png), and
 [server identity confirmation](docs/screenshots/manual-identity.png).
 
+## Roadmap
+
+- [ ] Support multiple named computers in one installation. **SSH Unlock** is a
+  working name for the broader app. Select a computer to see its status or
+  start recovery with macOS FileVault or Linux Dropbear in the initramfs. Keep
+  trusted server identities, recovery attempts, and history separate for each
+  computer. Preserve existing Mac setups through the rename. Linux SSH key
+  management is an open design decision.
+
 ## One Mac connection
 
 Enter the LAN hostname, optional Tailscale address, SSH port, and username once
