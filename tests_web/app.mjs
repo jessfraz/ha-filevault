@@ -1,8 +1,35 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { registerHooks } from "node:module";
+import { pathToFileURL } from "node:url";
+
+// Rust serves this locked crate's src/index.js at /app-kit.js.
+const metadata = JSON.parse(execFileSync("cargo", ["metadata", "--locked", "--format-version", "1"], {
+  cwd: new URL("../", import.meta.url), encoding: "utf8", maxBuffer: 32 * 1024 * 1024,
+}));
+const kit = metadata.packages.filter(pkg => pkg.name === "ha-app-ui");
+assert.equal(kit.length, 1);
+const kitUrl = new URL("src/index.js", pathToFileURL(kit[0].manifest_path)).href;
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    return specifier === "./app-kit.js"
+      ? { url: kitUrl, format: "module", shortCircuit: true }
+      : nextResolve(specifier, context);
+  },
+});
+
 class Element {
   value = ""; hidden = true; disabled = true; open = false; checked = false;
   textContent = ""; dataset = {}; listeners = new Map();
   children = []; parentElement = null;
+  attributes = new Map();
+  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  async pointerClick(start, end = start) {
+    const pointer = { button: 0, isPrimary: true, pointerId: 1 };
+    await this.fire("pointerdown", { ...pointer, ...start });
+    await this.fire("pointerup", { ...pointer, ...end });
+    await this.fire("click", { ...pointer, ...end });
+  }
   addEventListener(name, callback) { this.listeners.set(name, callback); }
   async fire(name, values = {}) {
     const event = {target:this, defaultPrevented:false, preventDefault() {this.defaultPrevented=true;}, ...values};
@@ -23,6 +50,12 @@ class Element {
   replaceChildren(...children) { this.children.forEach(child => child.parentElement=null); this.children=[]; this.append(...children); }
   contains(child) { return this === child || this.children.some(item=>item.contains(child)); }
 }
+globalThis.HTMLElement = Element;
+const customElements = new Map();
+globalThis.customElements = {
+  get: name => customElements.get(name),
+  define: (name, constructor) => customElements.set(name, constructor),
+};
 const elements = new Map();
 const element = (name) => {
   if (!elements.has(name)) elements.set(name, new Element());
@@ -240,16 +273,13 @@ assert.match(element("notice").textContent, /Waiting/);
 await element("manual-ssh").fire("click");
 element("password").value="DUMMY_SENTINEL";
 for (const values of [{target:element("recovery-form"),clientX:200,clientY:200},{clientX:200,clientY:200}]) {
-  await element("recovery").fire("pointerdown",values);
-  await element("recovery").fire("click",values);
+  await element("recovery").pointerClick(values);
   assert.equal(element("recovery").open,true);
   assert.equal(element("password").value,"DUMMY_SENTINEL");
 }
-await element("recovery").fire("pointerdown",{clientX:200,clientY:200});
-await element("recovery").fire("click",{clientX:10,clientY:10});
+await element("recovery").pointerClick({clientX:200,clientY:200}, {clientX:10,clientY:10});
 assert.equal(element("recovery").open,true);
-await element("recovery").fire("pointerdown",{clientX:10,clientY:10});
-await element("recovery").fire("click",{clientX:10,clientY:10});
+await element("recovery").pointerClick({clientX:10,clientY:10});
 assert.equal(element("recovery").open,false);
 assert.equal(element("password").value,"");
 assert.equal(document.activeElement,element("manual-ssh"));
@@ -291,8 +321,7 @@ assert.equal(element("manual-ssh").disabled,true);
 await element("recovery-form").fire("submit");
 assert.equal(attempts,5);
 await element("recovery").fire("cancel");
-await element("recovery").fire("pointerdown",{clientX:10,clientY:10});
-await element("recovery").fire("click",{clientX:10,clientY:10});
+await element("recovery").pointerClick({clientX:10,clientY:10});
 assert.equal(element("recovery").open,true);
 assert.equal(element("password").value,"");
 assert.equal(attempts,5);
