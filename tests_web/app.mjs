@@ -23,6 +23,11 @@ class Element {
   textContent = ""; dataset = {}; listeners = new Map();
   children = []; parentElement = null;
   attributes = new Map();
+  classes = new Set();
+  classList = {
+    add: (name) => this.classes.add(name),
+    toggle: (name, force) => force ? this.classes.add(name) : this.classes.delete(name),
+  };
   setAttribute(name, value) { this.attributes.set(name, String(value)); }
   async pointerClick(start, end = start) {
     const pointer = { button: 0, isPrimary: true, pointerId: 1 };
@@ -163,6 +168,16 @@ globalThis.fetch = async (path, options) => {
   return {ok: true, json: async () => ({outcome: path === "v1/unlock" ? "booting" : "authenticated"})};
 };
 await import("../web/app.js");
+
+failStatus = true;
+await element("refresh").fire("click");
+assert.match(element("notice").textContent, /^Status unavailable\./);
+failStatus = false;
+await element("refresh").fire("click");
+assert.equal(element("service-status").dataset.kind, "ok");
+assert.equal(element("notice").textContent, "");
+assert.equal(attempts, 0);
+assert.equal(sessions, 0);
 const preparedBeforeBookmark = sessions;
 location.hash = "/manual-ssh";
 await windowEvents.fire("hashchange");
@@ -218,7 +233,9 @@ sessionError={status:502,code:"ssh_unavailable"};
 recoveryReport={busy:false,retry_after_ms:0,activity:null};
 await element("manual-ssh").fire("click");
 assert.match(element("notice").textContent,/Could not connect.*SSH server/);
-assert.equal(element("notice").className,"notice error");
+assert.ok(element("notice").classes.has("error"));
+await element("refresh").fire("click");
+assert.match(element("notice").textContent, /Could not connect.*SSH server/);
 assert.equal(element("ssh-activity").open,true);
 assert.equal(element("manual-unlock").open,true);
 assert.doesNotMatch(element("notice").textContent,/cooldown/);

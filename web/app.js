@@ -1,12 +1,12 @@
-import { createAppNavigation, dismissOnBackdrop, isPlainNavigationClick, setButtonBusy } from "./app-kit.js";
+import { createAppNavigation, dismissOnBackdrop, isPlainNavigationClick, setButtonBusy, setNotice } from "./app-kit.js";
 import { presentation, connectionChecksPassed, CHECK_FRESHNESS_SECONDS } from "./policy.js";
 import { submitOnce } from "./recovery.js";
 
 const byId = (id) => document.getElementById(id);
-function notice(message, error = false) {
-  const node = byId("notice");
-  node.textContent = message;
-  node.className = error ? "notice error" : "notice";
+let noticeSource = null;
+function notice(message, error = false, source = "recovery") {
+  noticeSource = message ? source : null;
+  setNotice(byId("notice"), message, error ? "error" : "status");
 }
 const unlock = byId("unlock");
 const manual = byId("manual-ssh");
@@ -575,6 +575,7 @@ async function refresh() {
     render(report);
     byId("service-status").textContent = "Status service connected";
     byId("service-status").dataset.kind = "ok";
+    if (noticeSource === "status") notice("");
     byId("last-checked").textContent = `Checked ${new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}`;
   } catch {
     if (current !== epoch) return;
@@ -582,7 +583,7 @@ async function refresh() {
     byId("service-status").textContent = "Status service unavailable";
     byId("service-status").dataset.kind = "error";
     byId("last-checked").textContent = "No recent observation";
-    if (!byId("notice").textContent) notice("Status unavailable. Manual SSH remains available when configured.", true);
+    if (!noticeSource) notice("Status unavailable. Manual SSH remains available when configured.", true, "status");
   } finally {
     await capabilities;
     clearTimeout(timer);
