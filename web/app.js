@@ -212,8 +212,8 @@ async function loadRecovery() {
       await refresh();
     } else if (next) {
       if (next.active && !activity?.active) {
-        byId("ssh-activity").open = true;
-        byId("manual-unlock").open = true;
+        openForAttention(byId("ssh-activity"));
+        openForAttention(byId("manual-unlock"));
       }
       activity = next;
       if (next.active) localStage = null;
@@ -250,27 +250,43 @@ async function connectionFailure(response) {
 function sameConnection(a, b) {
   return a && b && a.host === b.host && a.port === b.port && a.tailscale_host === b.tailscale_host;
 }
-function placeDiagnostic(id, top, discreet) {
-  const card = byId(id);
-  const parent = byId(discreet ? "diagnostics-bottom" : top);
-  const focused = document.activeElement;
-  const restore = focused && card.contains(focused);
-  if (card.parentElement !== parent) {
-    parent.append(card);
-    if (restore) focused.focus({preventScroll:true});
-  }
-  // Only change disclosure state on a transition, preserving the user's choice
-  // across refreshes and keeping a focused control accessible after a move.
-  if (card.dataset.discreet !== String(discreet)) {
-    card.open = !discreet || !!restore;
-    card.dataset.discreet = String(discreet);
+// A summary activation gives the user ownership of its open state, including
+// when a later alert moves the card to the top of the page.
+const automaticallyOpened = new WeakSet();
+function openForAttention(card) {
+  if (!card.open) {
+    card.open = true;
+    automaticallyOpened.add(card);
   }
 }
+function diagnosticDisclosure(id, summaryId, top) {
+  const card = byId(id);
+  const summary = byId(summaryId);
+  if (card.open) automaticallyOpened.add(card);
+  summary.addEventListener("click", () => automaticallyOpened.delete(card));
+  return discreet => {
+    if (card.dataset.discreet === String(discreet)) return;
+    const parent = byId(discreet ? "diagnostics-bottom" : top);
+    const focused = document.activeElement;
+    const restore = focused && card.contains(focused);
+    if (card.parentElement !== parent) parent.append(card);
+    if (discreet && automaticallyOpened.delete(card)) {
+      card.open = false;
+    } else if (!discreet) {
+      openForAttention(card);
+    }
+    card.dataset.discreet = String(discreet);
+    if (restore) (card.open ? focused : summary).focus({preventScroll: true});
+  };
+}
+const placeActivity = diagnosticDisclosure("ssh-activity", "ssh-activity-title", "activity-top");
+const placeManual = diagnosticDisclosure("manual-unlock", "manual-title", "manual-top");
+const placeConnection = diagnosticDisclosure("connection-checks", "connectivity-title", "checks-top");
 function placeDiagnostics() {
   const recoveryAttention = pending || !!preparation || dialog.open || recoveryBusy
     || activity?.active === true || recoveryNeedsAttention;
-  placeDiagnostic("ssh-activity", "activity-top", macRunning && !recoveryAttention);
-  placeDiagnostic("manual-unlock", "manual-top", macRunning && !recoveryAttention);
+  placeActivity(macRunning && !recoveryAttention);
+  placeManual(macRunning && !recoveryAttention);
   placeChecks();
 }
 function placeChecks() {
@@ -278,9 +294,11 @@ function placeChecks() {
   const passed = !checkAbort && !checkFailed && connectionChecksPassed(lastRun, sharedConnection);
   const age = lastRun?.finished_at ? Date.now() / 1000 - lastRun.finished_at : null;
   const freshFailure = !checkAbort && age !== null && age >= 0 && age < CHECK_FRESHNESS_SECONDS && !passed;
-  placeDiagnostic("connection-checks", "checks-top", macRunning && !checkFailed && !freshFailure);
+  placeConnection(macRunning && !checkFailed && !freshFailure);
   byId("connection-checks").dataset.checks = passed ? "passed" : "attention";
   const stale = lastRun !== null && (lastRun.state !== "complete" || age === null || age >= CHECK_FRESHNESS_SECONDS || age < 0);
+  byId("checks-state").textContent = checkAbort ? "Checking…" : checkFailed || freshFailure ? "Needs attention"
+    : passed ? "Passed" : stale ? "Stale" : "Unverified";
   byId("connectivity-results").dataset.stale = String(stale);
   byId("connectivity-status").dataset.stale = String(stale);
   if (!checkFailed && age !== null) {
@@ -485,7 +503,7 @@ async function checkConnections() {
   } catch {
     if (checkAbort === abort) {
       checkFailed = true;
-      byId("connection-checks").open = true;
+      openForAttention(byId("connection-checks"));
       byId("connectivity-status").textContent = "Connection check unavailable. An accepted check may still finish and save its result. No login was attempted. Check again explicitly.";
     }
   } finally {
@@ -608,8 +626,8 @@ async function prepare(selectedMode) {
   const abort = new AbortController();
   preparation = abort;
   recoveryNeedsAttention = true;
-  byId("ssh-activity").open = true;
-  byId("manual-unlock").open = true;
+  openForAttention(byId("ssh-activity"));
+  openForAttention(byId("manual-unlock"));
   mode = selectedMode;
   cooldownEnded = false;
   renderAvailability();

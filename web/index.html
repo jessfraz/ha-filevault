@@ -24,7 +24,7 @@
       <p id="configuration" class="notice configuration" role="status" hidden></p>
       <p id="recovery-availability" class="notice configuration" role="status" hidden></p>
       <div id="activity-top">
-      <details id="ssh-activity" class="activity-card diagnostic-card" aria-labelledby="ssh-activity-title" open hidden>
+      <details id="ssh-activity" class="activity-card diagnostic-card kit-disclosure" aria-labelledby="ssh-activity-title" open hidden>
         <summary id="ssh-activity-title">SSH activity <span id="activity-state" class="eyebrow"></span></summary>
         <div class="diagnostic-content">
         <p id="activity-summary" role="status" aria-live="polite"></p>
@@ -36,7 +36,7 @@
       <section class="profile-summary" aria-labelledby="connection-title">
         <div><p class="eyebrow">ONE MAC CONNECTION</p><h2 id="connection-title">Shared connection</h2>
           <p class="field-help">Edit this profile once in FileVault app settings. Manual login and automatic checks use it.</p></div>
-        <dl><div><dt>LAN password connection</dt><dd id="shared-target">Not configured</dd></div>
+        <dl class="kit-detail-list"><div><dt>LAN password connection</dt><dd id="shared-target">Not configured</dd></div>
           <div><dt>Tailscale running check</dt><dd id="shared-runtime">Optional, not configured</dd></div></dl>
       </section>
       <p id="setup-note" class="field-help" hidden></p>
@@ -51,17 +51,17 @@
         <div class="connection-bar"><span id="last-checked" class="last-checked">No recent observation</span></div>
       </section>
       <div id="checks-top">
-      <details id="connection-checks" class="connectivity-card diagnostic-card" aria-labelledby="connectivity-title" open>
-        <summary id="connectivity-title">Connection checks</summary>
+      <details id="connection-checks" class="connectivity-card diagnostic-card kit-disclosure" aria-labelledby="connectivity-title" open>
+        <summary id="connectivity-title">Connection checks <span id="checks-state" class="eyebrow">Unverified</span></summary>
         <div class="diagnostic-content">
         <div class="connectivity-heading"><div>
           <p class="field-help">Check both addresses from FileVault before signing in. These checks do not unlock the Mac or remember a server identity.</p></div>
           <button id="check-connections" class="quiet" type="button" disabled>Check connections</button></div>
         <p id="connectivity-status" class="field-help" role="status" aria-live="polite">No connection check yet.</p>
-        <dl id="connectivity-results" hidden><div><dt>LAN</dt><dd id="check-lan"></dd></div>
+        <dl id="connectivity-results" class="kit-detail-list" hidden><div><dt>LAN</dt><dd id="check-lan"></dd></div>
           <div><dt>Tailscale</dt><dd id="check-tailscale"></dd></div></dl>
         <p id="check-resolver" class="field-help" hidden></p>
-        <details class="check-history">
+        <details class="check-history kit-disclosure">
           <summary>Saved check history</summary>
           <p id="history-status" class="field-help" role="status">Loading history…</p>
           <p id="history-last-success" class="field-help"></p>
@@ -72,7 +72,7 @@
       </details>
       </div>
       <div id="manual-top">
-      <details id="manual-unlock" class="manual-card diagnostic-card" aria-labelledby="manual-title" open>
+      <details id="manual-unlock" class="manual-card diagnostic-card kit-disclosure" aria-labelledby="manual-title" open>
         <summary id="manual-title">Manual SSH unlock</summary>
         <div class="manual-content diagnostic-content">
         <div><p class="eyebrow">YOU'RE IN CONTROL</p>
@@ -106,7 +106,7 @@
         <div class="dialog-body">
         <div id="recovery-credentials">
         <div id="manual-details" hidden>
-          <dl class="target-details"><div><dt>SSH account</dt><dd id="manual-target"></dd></div><div><dt>Server fingerprint</dt><dd id="manual-key"></dd></div></dl>
+          <dl class="target-details kit-detail-list"><div><dt>SSH account</dt><dd id="manual-target"></dd></div><div><dt>Server fingerprint</dt><dd id="manual-key"></dd></div></dl>
           <p id="host-trust-status" class="muted"></p>
           <div id="host-trust" hidden>
             <label class="confirmation"><input id="host-confirm" type="checkbox">I verified this server fingerprint using a trusted source.</label>

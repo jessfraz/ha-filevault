@@ -46,7 +46,6 @@ dialog p.muted { margin: 0 0 20px; }
 label { margin: 18px 0 8px; }
 input[type="password"] { width: 100%; }
 .target-details { margin: 18px 0; padding: 16px; background: var(--kit-info-fill); border: 1px solid var(--kit-info-line); border-radius: 8px; }
-.target-details div + div { margin-top: 14px; }
 .target-details dt { color: var(--kit-info-ink); font: 10px var(--mono); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
 .target-details dd { font: 12px/1.7 var(--mono); margin: 0; }
 .confirmation { display: flex; align-items: start; gap: 10px; line-height: 1.6; margin: 18px 0; }
@@ -83,9 +82,8 @@ input[type="password"] { width: 100%; }
 .connectivity-heading h3 { font-size: 15px; margin: 0; }
 .connectivity-heading button { flex-shrink: 0; }
 .connectivity-card dl { margin: 18px 0 0; font-size: 12px; line-height: 1.7; }
-.connectivity-card dl div + div { margin-top: 12px; }
 .connectivity-card dt { font-weight: 600; }
-.connectivity-card dd { margin: 3px 0 0; color: var(--muted); }
+.connectivity-card dd { color: var(--muted); }
 .check-history { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 12px; }
 .check-history summary { cursor: pointer; font-weight: 600; }
 .check-history ol { list-style: none; padding: 0; }
@@ -98,7 +96,6 @@ input[type="password"] { width: 100%; }
 .profile-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 20px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 24px; }
 .profile-summary h2 { margin: 4px 0 8px; font-size: 17px; }
 .profile-summary p { margin-bottom: 0; }
-.profile-summary dl { margin: 0; display: grid; gap: 12px; }
 .profile-summary dt { font: 10px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 5px; }
 .profile-summary dd { margin: 0; font: 12px var(--mono); overflow-wrap: anywhere; }
 @media (max-width: 640px) { .profile-summary { grid-template-columns: 1fr; gap: 18px; } }
