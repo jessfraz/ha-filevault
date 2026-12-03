@@ -315,7 +315,8 @@ impl Store {
               .bind(fingerprint.as_slice()).fetch_one(&self.pool).await.map_err(|_| Error)?;
         let latest = sqlx::query_as::<_, RunRecord>(
             "SELECT sequence,started_at,finished_at,state,lan,tailscale
-             FROM connection_checks WHERE fingerprint=? ORDER BY sequence DESC LIMIT 1",
+             FROM connection_checks WHERE fingerprint=? AND (expires_at IS NULL OR expires_at >= unixepoch())
+             ORDER BY sequence DESC LIMIT 1",
         )
         .bind(fingerprint.as_slice())
         .fetch_optional(&self.pool)
@@ -482,6 +483,44 @@ mod tests {
         assert_eq!(run.lan.dns, DnsCheck::NotChecked);
         assert_eq!(run.lan.error, Some(CheckError::Interrupted));
         assert_eq!(page.last_success.lan.reachable_at, None);
+        store.close().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn latest_history_excludes_expired_observations_before_pruning() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(&dir.path().join("history.sqlite3"))
+            .await
+            .unwrap();
+        let mac = mac();
+        let fingerprint = connection_fingerprint(&mac);
+        let trusted = endpoint(SshCheck::Trusted);
+        let legacy = save(&store, &mac, &trusted, &trusted).await;
+        let expired = save(&store, &mac, &trusted, &trusted).await;
+        sqlx::query("UPDATE connection_checks SET expires_at=CASE WHEN sequence=? THEN NULL ELSE unixepoch()-1 END")
+            .bind(legacy.sequence)
+            .execute(&store.pool)
+            .await
+            .unwrap();
+
+        let page = store.history(&fingerprint, None, 1).await.unwrap();
+        assert_eq!(page.results.len(), 1);
+        assert_eq!(page.results[0].sequence, legacy.sequence);
+        assert_eq!(page.latest.unwrap().sequence, legacy.sequence);
+        assert!(page.next.is_none());
+        assert_eq!(page.last_success.lan.verified_at, legacy.finished_at);
+        assert!(expired.sequence > legacy.sequence);
+
+        sqlx::query("UPDATE connection_checks SET expires_at=unixepoch()-1 WHERE sequence=?")
+            .bind(legacy.sequence)
+            .execute(&store.pool)
+            .await
+            .unwrap();
+        let page = store.history(&fingerprint, None, 1).await.unwrap();
+        assert!(page.results.is_empty());
+        assert!(page.latest.is_none());
+        assert!(page.stale);
+        assert!(page.last_success.lan.verified_at.is_none());
         store.close().await.unwrap();
     }
 
