@@ -1,39 +1,18 @@
 """Bounded, fixed-route HTTP client; no credential submission methods."""
 
 import json
-from urllib.parse import urlsplit
 
 from aiohttp import ClientSession, ClientTimeout
 
+from ._app_kit.origin import InvalidBackendURL as InvalidBackendURL
+from ._app_kit.origin import normalize_backend_url as normalize_backend_url
 from ._app_kit.versions import ReleaseVersion
 from .const import MAX_RESPONSE_BYTES, REQUEST_TIMEOUT_SECONDS
 from .models import Status, parse_status
 
 
-class InvalidBackendURL(ValueError):
-    """An origin that cannot receive a credential."""
-
-
 class InvalidAuth(ValueError):
     """Read-only service credential rejected."""
-
-
-def normalize_backend_url(value: str) -> str:
-    parsed = urlsplit(value)
-    if (
-        parsed.scheme not in {"http", "https"}
-        or not parsed.hostname
-        or parsed.username is not None
-        or parsed.password is not None
-        or parsed.path not in {"", "/"}
-        or parsed.query
-        or parsed.fragment
-        or "\\" in value
-        or any(c.isspace() for c in value)
-        or parsed.port == 0
-    ):
-        raise InvalidBackendURL("Invalid backend origin")
-    return value.rstrip("/")
 
 
 class FileVaultClient:
