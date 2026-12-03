@@ -12,7 +12,7 @@ assert.equal(kit.length, 1);
 const kitUrl = new URL("src/index.js", pathToFileURL(kit[0].manifest_path)).href;
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    return specifier === "./app-kit.js"
+    return specifier.split("?", 1)[0] === "./app-kit.js"
       ? { url: kitUrl, format: "module", shortCircuit: true }
       : nextResolve(specifier, context);
   },

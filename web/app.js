@@ -1,4 +1,4 @@
-import { createAppNavigation, dismissOnBackdrop, isPlainNavigationClick, setButtonBusy, setNotice } from "./app-kit.js";
+import { createAppNavigation, dismissOnBackdrop, isPlainNavigationClick, setButtonBusy, setNotice } from "./app-kit.js?v=__HA_KIT_ASSET_ID__";
 import { presentation, connectionChecksPassed, CHECK_FRESHNESS_SECONDS } from "./policy.js";
 import { submitOnce } from "./recovery.js";
 
