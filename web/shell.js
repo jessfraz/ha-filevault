@@ -17,4 +17,4 @@ const shell = mountAppShell({
 shell.version.id = "app-version";
 shell.status.id = "service-status";
 // The controller can also be exercised without mounting the browser shell.
-await import("./app.js");
+await import("./app.js?v=__HA_APP_ASSET_ID__");
