@@ -406,19 +406,37 @@ await element("refresh").fire("click");
 assert.equal(element("state").textContent,"Running");
 assert.equal(element("connection-checks").parentElement,element("checks-top"));
 assert.equal(element("connection-checks").open,true);
+assert.equal(element("checks-state").textContent, "Needs attention");
 historyRuns=[];
 await element("refresh").fire("click");
 assert.equal(element("connection-checks").parentElement,element("diagnostics-bottom"));
 assert.equal(element("connection-checks").open,false);
 
-// Losing Running expands the tools; a later fresh Running observation quiets them.
+// New alerts open the closed checks. Recovery preserves the two tools opened by the user.
 for (state of ["unknown", "running", "verified_preboot", "running"]) {
   await element("refresh").fire("click");
   for (const id of ["ssh-activity", "connection-checks", "manual-unlock"]) {
-    assert.equal(element(id).open,state!=="running");
+    assert.equal(element(id).open, id !== "connection-checks" || state !== "running", id);
   }
 }
 
+
+// Claim an automatically opened check using its summary before the Mac recovers.
+state = "unknown";
+await element("refresh").fire("click");
+for (const open of [false, true]) {
+  await element("connectivity-title").fire("click");
+  element("connection-checks").open = open;
+}
+state = "running";
+await element("refresh").fire("click");
+assert.equal(element("connection-checks").open, true);
+await element("connectivity-title").fire("click");
+element("connection-checks").open = false;
+await element("ssh-activity-title").fire("click");
+element("ssh-activity").open = false;
+await element("manual-title").fire("click");
+element("manual-unlock").open = false;
 
 // A recovered in-flight trace can disappear after an app restart. Stop polling
 // the stale activity and clearly retain an unconfirmed result without retrying.
@@ -445,11 +463,13 @@ historyRuns=[{sequence:100,started_at:now,finished_at:now,state:"complete",lan:g
 await element("refresh").fire("click");
 assert.equal(element("connection-checks").parentElement,element("checks-top"));
 assert.equal(element("state").textContent,"Unknown");
+assert.equal(element("checks-state").textContent, "Passed");
 assert.equal(attempts,5);
 historyRuns=[{...historyRuns[0],started_at:now-60,finished_at:now-31}];
 await element("refresh").fire("click");
 assert.equal(element("connection-checks").parentElement,element("checks-top"));
 assert.match(element("connectivity-status").textContent,/stale/);
+assert.equal(element("checks-state").textContent, "Stale");
 assert.equal(element("connectivity-results").dataset.stale,"true");
 historyRuns=[{...historyRuns[0],state:"interrupted",finished_at:now}];
 await element("refresh").fire("click");
