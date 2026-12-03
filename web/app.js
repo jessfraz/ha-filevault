@@ -1,6 +1,6 @@
 import { createAppNavigation, dismissOnBackdrop, isPlainNavigationClick, setButtonBusy, setNotice } from "./app-kit.js?v=__HA_KIT_ASSET_ID__";
-import { presentation, connectionChecksPassed, CHECK_FRESHNESS_SECONDS } from "./policy.js";
-import { submitOnce } from "./recovery.js";
+import { presentation, connectionChecksPassed, CHECK_FRESHNESS_SECONDS } from "./policy.js?v=__HA_APP_ASSET_ID__";
+import { submitOnce } from "./recovery.js?v=__HA_APP_ASSET_ID__";
 
 const byId = (id) => document.getElementById(id);
 let noticeSource = null;
@@ -529,6 +529,8 @@ function render(report) {
   byId("state").textContent = view.label;
   byId("explanation").textContent = view.explanation;
   byId("status-card").dataset.state = view.statusState;
+  byId("status-card").dataset.tone = view.statusState === "running" ? "success"
+    : ["verified_preboot", "ssh_reachable"].includes(view.statusState) ? "info" : "warning";
   macRunning = view.statusState === "running";
   if (macRunning) recoveryNeedsAttention = false;
   placeDiagnostics();

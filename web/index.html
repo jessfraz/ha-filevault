@@ -6,14 +6,14 @@
     <meta name="color-scheme" content="light dark">
     <base href="__FILEVAULT_BASE__">
     <title>FileVault</title>
-    <link rel="icon" href="brand.svg" type="image/svg+xml">
+    <link rel="icon" href="brand.svg?v=__HA_APP_ASSET_ID__" type="image/svg+xml">
     <link rel="stylesheet" href="app-kit.css?v=__HA_KIT_ASSET_ID__">
-    <link rel="stylesheet" href="style.css">
-    <script src="shell.js" type="module"></script>
+    <link rel="stylesheet" href="style.css?v=__HA_APP_ASSET_ID__">
+    <script src="shell.js?v=__HA_APP_ASSET_ID__" type="module"></script>
   </head>
   <body>
     <header class="app-header">
-      <span id="app-brand" hidden><img class="brand-light" src="brand.svg" width="30" height="30" alt=""><img class="brand-dark" src="brand-dark.svg" width="30" height="30" alt=""></span>
+      <span id="app-brand" hidden><img class="brand-light" src="brand.svg?v=__HA_APP_ASSET_ID__" width="30" height="30" alt=""><img class="brand-dark" src="brand-dark.svg?v=__HA_APP_ASSET_ID__" width="30" height="30" alt=""></span>
     </header>
     <main class="recovery-layout">
       <div class="page-heading">
@@ -40,8 +40,8 @@
           <div><dt>Tailscale running check</dt><dd id="shared-runtime">Optional, not configured</dd></div></dl>
       </section>
       <p id="setup-note" class="field-help" hidden></p>
-      <section id="status-card" class="recovery-card" aria-labelledby="status-title" data-state="unknown">
-        <div class="status-art" aria-hidden="true"><img class="brand-light" src="brand.svg" width="108" height="108" alt=""><img class="brand-dark" src="brand-dark.svg" width="108" height="108" alt=""></div>
+      <section id="status-card" class="recovery-card" aria-labelledby="status-title" data-state="unknown" data-tone="warning">
+        <div class="status-art" aria-hidden="true"><img class="brand-light" src="brand.svg?v=__HA_APP_ASSET_ID__" width="108" height="108" alt=""><img class="brand-dark" src="brand-dark.svg?v=__HA_APP_ASSET_ID__" width="108" height="108" alt=""></div>
         <div class="status-content">
           <p id="status-title" class="eyebrow">MAC STATUS</p>
           <h2 id="state">Unknown</h2>
