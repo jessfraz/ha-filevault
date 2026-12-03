@@ -6,6 +6,7 @@ from aiohttp import ClientSession, ClientTimeout
 
 from ._app_kit.origin import InvalidBackendURL as InvalidBackendURL
 from ._app_kit.origin import normalize_backend_url as normalize_backend_url
+from ._app_kit.transport import ResponseTooLarge, read_bounded
 from ._app_kit.versions import ReleaseVersion
 from .const import MAX_RESPONSE_BYTES, REQUEST_TIMEOUT_SECONDS
 from .models import Status, parse_status
@@ -44,11 +45,12 @@ class FileVaultClient:
                 raise InvalidAuth("Status credential rejected")
             if response.status != 200:
                 raise ValueError("Status service unavailable")
-            body = bytearray()
-            async for chunk in response.content.iter_chunked(1024):
-                body.extend(chunk)
-                if len(body) > MAX_RESPONSE_BYTES:
-                    raise ValueError("Status response too large")
+            try:
+                body = await read_bounded(
+                    response.content, MAX_RESPONSE_BYTES, chunk_size=1024
+                )
+            except ResponseTooLarge as err:
+                raise ValueError("Status response too large") from err
             data = json.loads(body)
             if not isinstance(data, dict):
                 raise ValueError("Invalid service response")
