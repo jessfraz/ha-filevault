@@ -553,7 +553,8 @@ function render(report) {
   byId("explanation").textContent = view.explanation;
   byId("status-card").dataset.state = view.statusState;
   byId("status-card").dataset.tone = view.statusState === "running" ? "success"
-    : ["verified_preboot", "ssh_reachable"].includes(view.statusState) ? "info" : "warning";
+    : ["verified_preboot", "ssh_reachable"].includes(view.statusState) ? "info"
+    : view.statusState === "unreachable" ? "warning" : "neutral";
   macRunning = view.statusState === "running";
   if (macRunning) recoveryNeedsAttention = false;
   placeDiagnostics();
