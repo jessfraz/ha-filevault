@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.24
+
+- Use the same App Kit release as the other Home Assistant apps.
+
 ## 0.1.23
 
 - Show the Mac state and available unlock action above connection details on
