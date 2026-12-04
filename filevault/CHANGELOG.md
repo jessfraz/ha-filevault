@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.23
+
+- Show the Mac state and available unlock action above connection details on
+  narrow screens. Keep host identity verification and single-attempt recovery
+  intact.
+
 ## 0.1.22
 
 - Show SSH progress as informational and reserve warning colors for recovery
