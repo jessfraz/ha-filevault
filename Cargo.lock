@@ -965,7 +965,7 @@ checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
 name = "filevault"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "anyhow",
  "clap",
@@ -1225,13 +1225,13 @@ dependencies = [
 
 [[package]]
 name = "ha-app-kit-ha"
-version = "0.1.18"
-source = "git+https://github.com/jessfraz/ha-app-kit?tag=v0.1.18#4e9535959db10abec3044f33e6c33ff605c01389"
+version = "0.1.19"
+source = "git+https://github.com/jessfraz/ha-app-kit?tag=v0.1.19#6778df5b7f0d66bdb3a6d4371feed226c245a5ec"
 
 [[package]]
 name = "ha-app-kit-runtime"
-version = "0.1.18"
-source = "git+https://github.com/jessfraz/ha-app-kit?tag=v0.1.18#4e9535959db10abec3044f33e6c33ff605c01389"
+version = "0.1.19"
+source = "git+https://github.com/jessfraz/ha-app-kit?tag=v0.1.19#6778df5b7f0d66bdb3a6d4371feed226c245a5ec"
 dependencies = [
  "reqwest",
  "serde",
@@ -1241,12 +1241,12 @@ dependencies = [
 
 [[package]]
 name = "ha-app-ui"
-version = "0.1.18"
-source = "git+https://github.com/jessfraz/ha-app-kit?tag=v0.1.18#4e9535959db10abec3044f33e6c33ff605c01389"
+version = "0.1.19"
+source = "git+https://github.com/jessfraz/ha-app-kit?tag=v0.1.19#6778df5b7f0d66bdb3a6d4371feed226c245a5ec"
 
 [[package]]
 name = "ha-filevault"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "clap",
  "futures-util",

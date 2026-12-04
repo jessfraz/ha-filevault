@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.22
+
+- Show SSH progress as informational and reserve warning colors for recovery
+  states that need attention.
+
 ## 0.1.11
 
 - Keep the one-click version repair usable when an older app prevents
