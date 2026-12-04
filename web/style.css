@@ -51,7 +51,7 @@ input[type="password"] { width: 100%; }
 .confirmation { display: flex; align-items: start; gap: 10px; line-height: 1.6; margin: 18px 0; }
 .confirmation input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--action); margin: 2px 0 0; }
 .actions { display: flex; justify-content: end; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
-#recovery-status { font-size: 12px; line-height: 1.7; color: var(--kit-warning-ink); }
+#recovery-status { font-size: 12px; line-height: 1.7; color: var(--status-ink); }
 #recovery-status:empty { margin: 0; }
 @media (max-width: 640px) {
   .page-heading { align-items: center; margin-bottom: 22px; }

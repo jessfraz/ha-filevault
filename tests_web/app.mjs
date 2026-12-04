@@ -344,6 +344,7 @@ assert.equal(attempts,5);
 assert.equal(element("dialog-activity").hidden,false);
 assert.equal(element("recovery-credentials").hidden,true);
 assert.match(element("recovery-status").textContent,/Waiting for authentication and macOS startup/);
+assert.equal(element("recovery-status").dataset.tone,"info");
 recoveryReport={busy:true,retry_after_ms:30_000,activity:{active:true,outcome:null,events:[
   {elapsed_ms:0,message:"SSH password authentication started."},
   {elapsed_ms:2_000,message:"SSH accepted the password. Waiting for macOS over Tailscale."},

@@ -8,6 +8,11 @@ function notice(message, error = false, source = "recovery") {
   noticeSource = message ? source : null;
   setNotice(byId("notice"), message, error ? "error" : "status");
 }
+function showRecoveryStatus(message, tone = "info") {
+  const status = byId("recovery-status");
+  status.dataset.tone = tone;
+  status.textContent = message;
+}
 const unlock = byId("unlock");
 const manual = byId("manual-ssh");
 const dialog = byId("recovery");
@@ -78,7 +83,7 @@ function renderRecoveryRoute(route, opener) {
   dialogOpener = opener ?? (route.mode === "manual" ? manual : unlock);
   byId("recovery-title").textContent = route.mode === "manual" ? "Manual SSH unlock" : "Unlock FileVault";
   byId("attempt-help").textContent = "Start a new connection when you’re ready.";
-  byId("recovery-status").textContent = "";
+  showRecoveryStatus("");
   byId("recovery-credentials").hidden = true;
   byId("password-help").hidden = true;
   byId("submit-recovery").hidden = true;
@@ -159,7 +164,7 @@ function renderActivity() {
   byId("activity-summary").textContent = summary;
   placeDiagnostics();
   byId("dialog-activity").hidden = !pending;
-  if (pending) byId("recovery-status").textContent = summary;
+  if (pending) showRecoveryStatus(summary);
   const events = activity?.events ?? [];
   const key = JSON.stringify(events);
   if (key === activityKey) return;
@@ -230,7 +235,7 @@ async function loadRecovery() {
     if (!abort.signal.aborted && (pending || preparation || activity?.active)) {
       const message = "Waiting for SSH activity from FileVault. The operation may still be running; no retry will be made.";
       byId("activity-summary").textContent = message;
-      if (pending) byId("recovery-status").textContent = message;
+      if (pending) showRecoveryStatus(message, "warning");
     }
   } finally {
     clearTimeout(timer);
@@ -681,7 +686,7 @@ async function prepare(selectedMode) {
     byId("password-help").hidden = selectedMode !== "manual";
     byId("submit-recovery").textContent = selectedMode === "manual" ? "Send one SSH attempt" : "Unlock";
     byId("submit-recovery").disabled = selectedMode === "manual";
-    byId("recovery-status").textContent = "";
+    showRecoveryStatus("");
     navigation.go({ mode: selectedMode }, { opener: dialogOpener });
     if (selectedMode === "manual") (hostTrusted ? confirmation : byId("host-confirm")).focus();
     else password.focus();
@@ -758,7 +763,7 @@ byId("recovery-form").addEventListener("submit", async (event) => {
   }
   if (mode === "manual" && (!confirmation.checked || !hostTrusted)) {
     password.value = "";
-    byId("recovery-status").textContent = "Confirm this target before sending a password.";
+    showRecoveryStatus("Confirm this target before sending a password.", "warning");
     return;
   }
   if ((mode === "automatic" && !canUnlock) || (mode === "manual" && !canManual)) { clearRecoveryRoute(); return; }
@@ -792,7 +797,7 @@ byId("recovery-form").addEventListener("submit", async (event) => {
 function dismissRecovery() {
   password.value = "";
   if (pending) {
-    byId("recovery-status").textContent = "The submitted operation is in progress. Wait for its result; no retry will be made.";
+    showRecoveryStatus("The submitted operation is in progress. Wait for its result; no retry will be made.");
     return;
   }
   recoveryNeedsAttention = false;
