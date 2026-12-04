@@ -17,12 +17,12 @@
     </header>
     <main class="recovery-layout">
       <div class="page-heading">
-        <div><p class="eyebrow">ON-DEMAND RECOVERY</p><h1>Mac recovery</h1></div>
+        <h1>Mac recovery</h1>
         <button id="refresh" class="quiet" type="button">Refresh status</button>
       </div>
       <p id="notice" class="notice" role="status" aria-live="polite"></p>
       <p id="configuration" class="notice configuration" role="status" hidden></p>
-      <p id="recovery-availability" class="notice configuration" role="status" hidden></p>
+      <p id="recovery-availability" class="notice availability" role="status" hidden></p>
       <div id="activity-top">
       <details id="ssh-activity" class="activity-card diagnostic-card kit-disclosure" aria-labelledby="ssh-activity-title" open hidden>
         <summary id="ssh-activity-title">SSH activity <span id="activity-state" class="eyebrow"></span></summary>
@@ -33,14 +33,7 @@
         </div>
       </details>
       </div>
-      <section class="profile-summary" aria-labelledby="connection-title">
-        <div><p class="eyebrow">ONE MAC CONNECTION</p><h2 id="connection-title">Shared connection</h2>
-          <p class="field-help">Edit this profile once in FileVault app settings. Manual login and automatic checks use it.</p></div>
-        <dl class="kit-detail-list"><div><dt>LAN password connection</dt><dd id="shared-target">Not configured</dd></div>
-          <div><dt>Tailscale running check</dt><dd id="shared-runtime">Optional, not configured</dd></div></dl>
-      </section>
-      <p id="setup-note" class="field-help" hidden></p>
-      <section id="status-card" class="recovery-card" aria-labelledby="status-title" data-state="unknown" data-tone="warning">
+      <section id="status-card" class="recovery-card" aria-labelledby="status-title" data-state="unknown" data-tone="neutral">
         <div class="status-art" aria-hidden="true"><img class="brand-light" src="brand.svg?v=__HA_APP_ASSET_ID__" width="108" height="108" alt=""><img class="brand-dark" src="brand-dark.svg?v=__HA_APP_ASSET_ID__" width="108" height="108" alt=""></div>
         <div class="status-content">
           <p id="status-title" class="eyebrow">MAC STATUS</p>
@@ -50,6 +43,13 @@
         </div>
         <div class="connection-bar"><span id="last-checked" class="last-checked">No recent observation</span></div>
       </section>
+      <section class="profile-summary" aria-labelledby="connection-title">
+        <div><p class="eyebrow">ONE MAC CONNECTION</p><h2 id="connection-title">Shared connection</h2>
+          <p class="field-help">Edit this profile once in FileVault app settings. Manual login and automatic checks use it.</p></div>
+        <dl class="kit-detail-list"><div><dt>LAN password connection</dt><dd id="shared-target">Not configured</dd></div>
+          <div><dt>Tailscale running check</dt><dd id="shared-runtime">Optional, not configured</dd></div></dl>
+      </section>
+      <p id="setup-note" class="field-help" hidden></p>
       <div id="checks-top">
       <details id="connection-checks" class="connectivity-card diagnostic-card kit-disclosure" aria-labelledby="connectivity-title" open>
         <summary id="connectivity-title">Connection checks <span id="checks-state" class="eyebrow">Unverified</span></summary>

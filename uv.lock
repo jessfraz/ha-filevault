@@ -872,7 +872,7 @@ wheels = [
 
 [[package]]
 name = "filevault-home-assistant"
-version = "0.1.22"
+version = "0.1.23"
 source = { virtual = "." }
 
 [package.dev-dependencies]

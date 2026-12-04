@@ -1,10 +1,10 @@
 :root {
   --accent: var(--action); --on-accent: var(--on-action);
-  --action: #285c97; --on-action: #fff;
+  --action: var(--kit-info-ink); --on-action: var(--paper);
 }
 @media (prefers-color-scheme: dark) {
 :root {
-  --action: #b4d0f8; --on-action: #132840;
+  --action: color-mix(in srgb, var(--kit-info-ink) 78%, var(--paper)); --on-action: var(--paper);
 }
 }
 h1, h2, h3, p, dd { overflow-wrap: anywhere; }
@@ -19,9 +19,9 @@ h1, h2, h3 { color: inherit; }
 .eyebrow { letter-spacing: 1.5px; color: var(--muted); margin: 0 0 12px; }
 .muted { color: var(--muted); font-size: 13px; line-height: 1.7; }
 .notice { border: 1px solid var(--kit-info-line); border-radius: 8px; padding: 14px 18px; background: var(--kit-info-fill); color: var(--kit-info-ink); font-size: 13px; line-height: 1.7; }
-.recovery-card { border: 1px solid var(--line); border-top: 3px solid var(--status-line); border-radius: 12px; background: var(--paper); display: grid; grid-template-columns: 180px minmax(0, 1fr); overflow: hidden; }
-.status-art { display: grid; place-items: center; padding: 40px 28px; background: var(--status-fill); }
-.status-art img { object-fit: contain; }
+.recovery-card { border: 1px solid var(--line); border-top: 3px solid var(--status-line); border-radius: 12px; background: var(--paper); display: grid; grid-template-columns: 112px minmax(0, 1fr); overflow: hidden; }
+.status-art { display: grid; place-items: center; padding: 24px; background: var(--soft); }
+.status-art img { width: 60px; height: 60px; object-fit: contain; }
 .status-content { padding: 36px; align-self: center; }
 .status-content h2 { color: var(--status-ink); font-size: 40px; line-height: 1.1; font-weight: 500; letter-spacing: -1.3px; margin: 0 0 13px; }
 .status-content p.muted { font-size: 14px; max-width: 430px; margin: 0; }
@@ -56,10 +56,10 @@ input[type="password"] { width: 100%; }
 @media (max-width: 640px) {
   .page-heading { align-items: center; margin-bottom: 22px; }
   .page-heading h1 { font-size: 25px; }
-  .recovery-card { grid-template-columns: 1fr; }
-  .status-art { padding: 24px 0; }
-  .status-art img { width: 68px; height: 68px; }
-  .status-content { padding: 28px 24px; text-align: center; }
+  .recovery-card { grid-template-columns: 48px minmax(0, 1fr); }
+  .status-art { padding: 0; align-self: start; margin: 23px 0 0 16px; background: transparent; }
+  .status-art img { width: 32px; height: 32px; }
+  .status-content { padding: 20px 16px; }
   .status-content h2 { font-size: 34px; }
   .connection-bar { flex-wrap: wrap; padding: 13px 16px; }
 
@@ -93,7 +93,7 @@ input[type="password"] { width: 100%; }
 #host-trust { padding: 0 0 18px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
 
 
-.profile-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 20px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+.profile-summary { margin-top: 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 20px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 24px; }
 .profile-summary h2 { margin: 4px 0 8px; font-size: 17px; }
 .profile-summary p { margin-bottom: 0; }
 .profile-summary dt { font: 10px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 5px; }
@@ -116,3 +116,12 @@ dialog .field-help { font-size: 13px; }
 #recovery-status:not(:empty) { margin: 0 0 12px; }
 #connectivity-results[data-stale="true"] dt::after { content: " · Stale"; color: var(--kit-warning-ink); }
 #connectivity-status[data-stale="true"] { color: var(--kit-warning-ink); background: var(--kit-warning-fill); border-left: 3px solid var(--kit-warning-line); border-radius: 4px; padding: 10px 12px; }
+
+.notice.availability { background: var(--soft); border-color: var(--line); color: var(--ink); }
+
+@media (max-height: 480px) and (min-width: 641px) {
+  .recovery-layout { padding-top: var(--space-4); }
+  .page-heading { margin-bottom: var(--space-3); }
+  .status-content { padding: var(--space-4) var(--space-6); }
+  .status-content button { margin-top: var(--space-3); }
+}
