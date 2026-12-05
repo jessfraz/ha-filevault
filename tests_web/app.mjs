@@ -29,6 +29,8 @@ class Element {
     toggle: (name, force) => force ? this.classes.add(name) : this.classes.delete(name),
   };
   setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  getAttribute(name) { return this.attributes.get(name) ?? null; }
+  removeAttribute(name) { this.attributes.delete(name); }
   async pointerClick(start, end = start) {
     const pointer = { button: 0, isPrimary: true, pointerId: 1 };
     await this.fire("pointerdown", { ...pointer, ...start });
@@ -64,7 +66,11 @@ globalThis.customElements = {
 };
 const elements = new Map();
 const element = (name) => {
-  if (!elements.has(name)) elements.set(name, new Element());
+  if (!elements.has(name)) {
+    const result = new Element();
+    result.id = name;
+    elements.set(name, result);
+  }
   return elements.get(name);
 };
 const visibility = new Element();
@@ -103,9 +109,11 @@ globalThis.window = { location, history, addEventListener: windowEvents.addEvent
 window.parent = window;
 let state = "unknown";
 let runtimeCheck = null;
-const connection = {host:"mac.example.invalid",port:22,username:"fixture-user",tailscale_host:"100.64.0.2"};
+let connection = {host:"mac.example.invalid",port:22,username:"fixture-user",tailscale_host:"100.64.0.2"};
 let trust = "trusted";
 let failStatus = false;
+let initialReportsUnavailable = true;
+let holdReports;
 let deferred = null;
 let attempts = 0;
 let sessions = 0;
@@ -119,6 +127,10 @@ let recoveryReport = {busy:false,retry_after_ms:0,activity:null};
 const target = () => ({host: "mac.example.invalid", port: 22, username: "fixture-user",
   host_key_fingerprint: "SHA256:" + "a".repeat(43), trust_status: trust, trusted: trust === "trusted"});
 globalThis.fetch = async (path, options) => {
+  if (path === "v1/status" || path === "v1/system") {
+    if (holdReports) await holdReports;
+    if (initialReportsUnavailable) return {ok: false, status: 503};
+  }
   if (path === "v1/recovery") {
     assert.equal(options.method,undefined);
     assert.equal(options.body,undefined);
@@ -169,6 +181,22 @@ globalThis.fetch = async (path, options) => {
 };
 await import("../web/app.js");
 
+const checkButton = element("check-connections");
+const checkHint = element("check-connections-help");
+assert.equal(checkButton.disabled, true);
+assert.equal(checkHint.textContent, "Refresh status to load the shared Mac connection.");
+let releaseReports;
+holdReports = new Promise(resolve => { releaseReports = resolve; });
+const retry = element("refresh").fire("click");
+assert.equal(checkButton.disabled, true);
+assert.equal(checkHint.textContent, "Loading the shared Mac connection…");
+initialReportsUnavailable = false;
+releaseReports();
+await retry;
+holdReports = undefined;
+assert.equal(checkButton.disabled, false);
+assert.equal(checkHint.hidden, true);
+
 failStatus = true;
 await element("refresh").fire("click");
 assert.match(element("notice").textContent, /^Status unavailable\./);
@@ -178,6 +206,22 @@ assert.equal(element("service-status").dataset.kind, "ok");
 assert.equal(element("notice").textContent, "");
 assert.equal(attempts, 0);
 assert.equal(sessions, 0);
+const configuredProfile = connection;
+for (const emptyProfile of [null, {...configuredProfile, host: ""}]) {
+  connection = emptyProfile;
+  await element("refresh").fire("click");
+  assert.equal(checkButton.disabled, true);
+  assert.equal(checkHint.hidden, false);
+  assert.equal(checkButton.attributes.get("aria-describedby"), "check-connections-help");
+  assert.match(checkHint.textContent, /LAN host.*FileVault app settings/);
+  await checkButton.fire("click");
+  assert.equal(checks, 0);
+}
+connection = configuredProfile;
+await element("refresh").fire("click");
+assert.equal(checkButton.disabled, false);
+assert.equal(checkHint.hidden, true);
+assert.equal(checkButton.attributes.has("aria-describedby"), false);
 const preparedBeforeBookmark = sessions;
 location.hash = "/manual-ssh";
 await windowEvents.fire("hashchange");
@@ -525,6 +569,8 @@ let resolve;
 let finishCheck;
 checkDeferred = new Promise(done => {finishCheck = done;});
 const checking = element("check-connections").fire("click");
+assert.equal(checkButton.attributes.get("aria-busy"), "true");
+assert.match(checkHint.textContent, /Checking/);
 await element("check-connections").fire("click");
 assert.equal(checks,2);
 await element("manual-ssh").fire("click");
@@ -532,6 +578,7 @@ assert.equal(element("recovery").open,true);
 finishCheck({ok:true,json:async()=>({lan:{host:"other.example.invalid"}})});
 await checking;
 assert.match(element("connectivity-status").textContent,/Stopped waiting/);
+assert.match(checkHint.textContent, /Close the .* dialog/);
 await element("cancel-recovery").fire("click");
 checkDeferred = null;
 deferred = new Promise((done) => { resolve = done; });

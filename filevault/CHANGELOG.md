@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.25
+
+- Show the reason a connection check is unavailable. Keep the loading hint
+  current while retrying the initial status request.
+
 ## 0.1.24
 
 - Use the same App Kit release as the other Home Assistant apps.
