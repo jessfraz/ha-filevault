@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.26
+
+- Keep the current state and saved connection together on small screens.
+
 ## 0.1.25
 
 - Show the reason a connection check is unavailable. Keep the loading hint
