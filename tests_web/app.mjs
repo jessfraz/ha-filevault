@@ -112,6 +112,8 @@ let runtimeCheck = null;
 let connection = {host:"mac.example.invalid",port:22,username:"fixture-user",tailscale_host:"100.64.0.2"};
 let trust = "trusted";
 let failStatus = false;
+let initialReportsUnavailable = true;
+let holdReports;
 let deferred = null;
 let attempts = 0;
 let sessions = 0;
@@ -125,6 +127,10 @@ let recoveryReport = {busy:false,retry_after_ms:0,activity:null};
 const target = () => ({host: "mac.example.invalid", port: 22, username: "fixture-user",
   host_key_fingerprint: "SHA256:" + "a".repeat(43), trust_status: trust, trusted: trust === "trusted"});
 globalThis.fetch = async (path, options) => {
+  if (path === "v1/status" || path === "v1/system") {
+    if (holdReports) await holdReports;
+    if (initialReportsUnavailable) return {ok: false, status: 503};
+  }
   if (path === "v1/recovery") {
     assert.equal(options.method,undefined);
     assert.equal(options.body,undefined);
@@ -175,6 +181,22 @@ globalThis.fetch = async (path, options) => {
 };
 await import("../web/app.js");
 
+const checkButton = element("check-connections");
+const checkHint = element("check-connections-help");
+assert.equal(checkButton.disabled, true);
+assert.equal(checkHint.textContent, "Refresh status to load the shared Mac connection.");
+let releaseReports;
+holdReports = new Promise(resolve => { releaseReports = resolve; });
+const retry = element("refresh").fire("click");
+assert.equal(checkButton.disabled, true);
+assert.equal(checkHint.textContent, "Loading the shared Mac connection…");
+initialReportsUnavailable = false;
+releaseReports();
+await retry;
+holdReports = undefined;
+assert.equal(checkButton.disabled, false);
+assert.equal(checkHint.hidden, true);
+
 failStatus = true;
 await element("refresh").fire("click");
 assert.match(element("notice").textContent, /^Status unavailable\./);
@@ -185,8 +207,6 @@ assert.equal(element("notice").textContent, "");
 assert.equal(attempts, 0);
 assert.equal(sessions, 0);
 const configuredProfile = connection;
-const checkButton = element("check-connections");
-const checkHint = element("check-connections-help");
 for (const emptyProfile of [null, {...configuredProfile, host: ""}]) {
   connection = emptyProfile;
   await element("refresh").fire("click");

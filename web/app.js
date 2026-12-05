@@ -590,6 +590,7 @@ function render(report) {
 async function refresh() {
   if (pending || refreshing || preparation) return;
   refreshing = true;
+  buttons();
   const current = ++epoch;
   const abort = new AbortController();
   refreshAbort = abort;
