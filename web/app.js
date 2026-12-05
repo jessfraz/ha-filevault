@@ -1,4 +1,4 @@
-import { createAppNavigation, dismissOnBackdrop, isPlainNavigationClick, setButtonBusy, setNotice } from "./app-kit.js?v=__HA_KIT_ASSET_ID__";
+import { createAppNavigation, dismissOnBackdrop, isPlainNavigationClick, setActionAvailability, setNotice } from "./app-kit.js?v=__HA_KIT_ASSET_ID__";
 import { presentation, connectionChecksPassed, CHECK_FRESHNESS_SECONDS } from "./policy.js?v=__HA_APP_ASSET_ID__";
 import { submitOnce } from "./recovery.js?v=__HA_APP_ASSET_ID__";
 
@@ -31,7 +31,7 @@ let epoch = 0;
 let macRunning = false;
 let recoveryNeedsAttention = false;
 let hostTrusted = false;
-let sharedConnection = null;
+let sharedConnection;
 let checkAbort = null;
 let historyAbort = null;
 let historyBefore = null;
@@ -408,21 +408,25 @@ function configuration(report) {
   byId("setup-note").textContent = notes.join(" ");
   byId("setup-note").hidden = !notes.length;
   const target = report?.connection;
-  if (report && Object.hasOwn(report, "connection") && target === null) {
+  if (target === null || target?.host === "") {
     cancelChecks();
     sharedConnection = null;
     historyAbort?.abort();
     historyBefore = null;
     lastRun = null;
     byId("shared-target").textContent = "Not configured";
-    byId("shared-runtime").textContent = "Optional, not configured";
+    byId("shared-runtime").textContent = target?.tailscale_host
+      ? `${target.tailscale_host}:${target.port}` : "Optional, not configured";
+    byId("connectivity-status").textContent = "No connection check yet.";
     byId("history-list").replaceChildren();
     byId("history-last-success").textContent = "";
     byId("history-more").hidden = true;
     byId("history-status").textContent = "Configure the Mac connection to see matching history.";
     byId("connectivity-results").hidden = true;
     byId("check-resolver").hidden = true;
+    checkFailed = false;
     placeChecks();
+    return;
   }
   if (target && typeof target.host === "string" && typeof target.username === "string"
       && Number.isInteger(target.port) && typeof target.tailscale_host === "string") {
@@ -449,13 +453,25 @@ function configuration(report) {
   }
 }
 
+function connectionCheckReason() {
+  if (checkAbort) return "Checking the Mac’s connections…";
+  if (pending || preparation) return "Wait for the current SSH operation to finish.";
+  if (dialog.open) return "Close the SSH dialog to check the connection.";
+  if (sharedConnection === undefined) return refreshing
+    ? "Loading the shared Mac connection…" : "Refresh status to load the shared Mac connection.";
+  if (!sharedConnection) return "Set the Mac’s LAN host in FileVault app settings.";
+  return null;
+}
+
 function buttons() {
   unlock.hidden = !canUnlock;
   unlock.disabled = !canUnlock || pending || !!preparation || recoveryBlocked();
   manual.hidden = !canManual;
   manual.disabled = !canManual || pending || !!preparation || recoveryBlocked();
   manual.textContent = preparation ? "Connecting…" : "Connect with SSH";
-  setButtonBusy(byId("check-connections"), !!checkAbort, !sharedConnection || pending || !!preparation || dialog.open);
+  const check = byId("check-connections");
+  setActionAvailability(check, byId("check-connections-help"), connectionCheckReason());
+  check.setAttribute("aria-busy", String(!!checkAbort));
   byId("prepare-recovery").disabled = pending || !!preparation || recoveryBlocked() || (recoveryRoute.mode === "manual" ? !canManual : !canUnlock);
   byId("cancel-recovery").disabled = pending;
   byId("refresh").disabled = pending || !!preparation;
@@ -475,7 +491,7 @@ function endpointResult(result, host, port) {
 }
 
 async function checkConnections() {
-  if (!sharedConnection || checkAbort || pending || preparation || dialog.open || document.hidden) return;
+  if (connectionCheckReason() || document.hidden) return;
   const target = {...sharedConnection};
   const abort = new AbortController();
   checkAbort = abort;
@@ -485,7 +501,7 @@ async function checkConnections() {
   buttons();
   byId("connectivity-results").hidden = true;
   byId("check-resolver").hidden = true;
-  byId("connectivity-status").textContent = "Checking both addresses from FileVault…";
+  byId("connectivity-status").textContent = "";
   const timer = setTimeout(() => abort.abort(), 12_000);
   try {
     const response = await fetch("v1/connectivity", {method: "POST", cache: "no-store", credentials: "same-origin", signal: abort.signal});
@@ -615,6 +631,7 @@ async function refresh() {
     clearTimeout(timer);
     if (refreshAbort === abort) refreshAbort = null;
     refreshing = false;
+    buttons();
     await loadHistory();
   }
 }

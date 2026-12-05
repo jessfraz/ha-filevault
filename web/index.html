@@ -56,7 +56,11 @@
         <div class="diagnostic-content">
         <div class="connectivity-heading"><div>
           <p class="field-help">Check both addresses from FileVault before signing in. These checks do not unlock the Mac or remember a server identity.</p></div>
-          <button id="check-connections" class="quiet" type="button" disabled>Check connections</button></div>
+          <div class="kit-action-with-hint">
+            <button id="check-connections" class="quiet" type="button" aria-describedby="check-connections-help" disabled>Check connections</button>
+            <small id="check-connections-help" class="muted" aria-live="polite">Loading the shared Mac connection…</small>
+          </div>
+        </div>
         <p id="connectivity-status" class="field-help" role="status" aria-live="polite">No connection check yet.</p>
         <dl id="connectivity-results" class="kit-detail-list" hidden><div><dt>LAN</dt><dd id="check-lan"></dd></div>
           <div><dt>Tailscale</dt><dd id="check-tailscale"></dd></div></dl>
