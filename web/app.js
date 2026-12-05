@@ -343,6 +343,7 @@ async function loadHistory(append = false) {
         || page.results.length > 100 || !page.results.every(historyRunValid)) throw new Error("Invalid history");
     const rows = page.results.map(run => {
       const row = document.createElement("li");
+      row.className = "kit-ledger-row";
       const title = document.createElement("strong");
       title.textContent = `${dateLabel(run.started_at)} · ${run.state === "checking" ? "In progress" : run.state === "interrupted" ? "Interrupted by app restart" : "Saved result"}`;
       row.append(title);
