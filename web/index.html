@@ -33,21 +33,20 @@
         </div>
       </details>
       </div>
-      <section id="status-card" class="recovery-card" aria-labelledby="status-title" data-state="unknown" data-tone="neutral">
-        <div class="status-art" aria-hidden="true"><img class="brand-light" src="brand.svg?v=__HA_APP_ASSET_ID__" width="108" height="108" alt=""><img class="brand-dark" src="brand-dark.svg?v=__HA_APP_ASSET_ID__" width="108" height="108" alt=""></div>
+      <section id="status-card" class="recovery-card kit-lead" aria-labelledby="status-title" data-state="unknown" data-tone="neutral">
         <div class="status-content">
           <p id="status-title" class="eyebrow">MAC STATUS</p>
-          <h2 id="state">Unknown</h2>
+          <h2 id="state" class="kit-lead-title">Unknown</h2>
           <p id="explanation" class="muted">No verified status observation is available.</p>
           <button id="unlock" type="button" hidden disabled>Unlock FileVault</button>
         </div>
+        <section class="profile-summary" aria-labelledby="connection-title">
+          <div><h3 id="connection-title">Shared connection</h3>
+            <p class="field-help">Managed in FileVault app settings for manual login and automatic checks.</p></div>
+          <dl class="kit-detail-list"><div><dt>LAN password connection</dt><dd id="shared-target">Not configured</dd></div>
+            <div><dt>Tailscale running check</dt><dd id="shared-runtime">Optional, not configured</dd></div></dl>
+        </section>
         <div class="connection-bar"><span id="last-checked" class="last-checked">No recent observation</span></div>
-      </section>
-      <section class="profile-summary" aria-labelledby="connection-title">
-        <div><p class="eyebrow">ONE MAC CONNECTION</p><h2 id="connection-title">Shared connection</h2>
-          <p class="field-help">Edit this profile once in FileVault app settings. Manual login and automatic checks use it.</p></div>
-        <dl class="kit-detail-list"><div><dt>LAN password connection</dt><dd id="shared-target">Not configured</dd></div>
-          <div><dt>Tailscale running check</dt><dd id="shared-runtime">Optional, not configured</dd></div></dl>
       </section>
       <p id="setup-note" class="field-help" hidden></p>
       <div id="checks-top">
@@ -69,7 +68,7 @@
           <summary>Saved check history</summary>
           <p id="history-status" class="field-help" role="status">Loading history…</p>
           <p id="history-last-success" class="field-help"></p>
-          <ol id="history-list"></ol>
+          <ol id="history-list" class="kit-ledger"></ol>
           <button id="history-more" class="quiet" type="button" hidden>Earlier checks</button>
         </details>
         </div>
@@ -88,12 +87,10 @@
       </div>
       <div class="recovery-notes">
         <section class="recovery-note" aria-labelledby="availability-title">
-          <span class="note-number" aria-hidden="true">01</span>
           <h3 id="availability-title">Recovery availability</h3>
           <p id="transport" class="muted">Automatic status checks never need a saved login password.</p>
         </section>
         <section class="recovery-note" aria-labelledby="privacy-title">
-          <span class="note-number" aria-hidden="true">02</span>
           <h3 id="privacy-title">Your password stays temporary</h3>
           <p class="muted">Designed for one attempt, without saving a password or writing it to Home Assistant history.</p>
         </section>

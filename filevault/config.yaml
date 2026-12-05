@@ -1,5 +1,5 @@
 name: FileVault
-version: "0.1.25"
+version: "0.1.26"
 slug: filevault
 breaking_versions:
   - "0.1.0-alpha.3"
