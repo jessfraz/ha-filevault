@@ -3,7 +3,7 @@ use filevault::{
     transport::{ProbeConfig, SshProbe, Transport},
 };
 use russh::{
-    keys::{Algorithm, PrivateKey},
+    keys::{Algorithm, EcdsaCurve, PrivateKey},
     server::{self, Server as _},
 };
 use std::{sync::Arc, time::Duration};
@@ -23,8 +23,23 @@ impl server::Handler for FixtureServer {
 
 #[tokio::test]
 async fn pinned_ssh_handshake_is_unknown_and_never_unlock_ready() {
+    assert_pinned_ssh_handshake(Algorithm::Ed25519).await;
+}
+
+#[tokio::test]
+async fn pinned_ssh_handshake_supports_ecdsa_host_keys() {
+    for curve in [
+        EcdsaCurve::NistP256,
+        EcdsaCurve::NistP384,
+        EcdsaCurve::NistP521,
+    ] {
+        assert_pinned_ssh_handshake(Algorithm::Ecdsa { curve }).await;
+    }
+}
+
+async fn assert_pinned_ssh_handshake(algorithm: Algorithm) {
     // Ephemeral fixture key, generated in memory and never written to disk.
-    let key = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).unwrap();
+    let key = PrivateKey::random(&mut rand::rng(), algorithm.clone()).unwrap();
     let pin = key.public_key().to_openssh().unwrap();
     let config = Arc::new(server::Config {
         keys: vec![key],
@@ -46,7 +61,7 @@ async fn pinned_ssh_handshake_is_unknown_and_never_unlock_ready() {
         let connection = probe.open().await.unwrap();
         assert_eq!(connection.observation().state, State::Unknown);
         assert!(!probe.unlock_ready());
-        let wrong = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).unwrap();
+        let wrong = PrivateKey::random(&mut rand::rng(), algorithm).unwrap();
         let mismatch = SshProbe::new(ProbeConfig {
             host: "127.0.0.1".into(),
             port: address.port(),
