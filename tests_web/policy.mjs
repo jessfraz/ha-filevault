@@ -42,3 +42,9 @@ assert.equal(connectionChecksPassed({...run,tailscale:null},{...connection,tails
 assert.equal(connectionChecksPassed({...run,state:"interrupted"},connection,1001),false);
 assert.equal(connectionChecksPassed({...run,finished_at:null},connection,1001),false);
 assert.match(presentation({decision:{state:"unknown"},runtime_check:"name_unavailable"}).explanation,/internal DNS forwarding/);
+
+for (const runtime_check of ["unavailable", "identity_needed", "name_unavailable"]) {
+  const view = presentation({decision: {state: "unknown"}, runtime_check, manual_ready: false});
+  assert.doesNotMatch(view.explanation, /still connect|remains available|Use Connect with SSH/);
+  assert.match(view.explanation, /settings/);
+}

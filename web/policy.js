@@ -9,20 +9,29 @@ export function presentation(report) {
   };
   let [label, explanation] = labels[state] ?? labels.unknown;
   let statusState = state ?? "unknown";
+  const manual = report?.manual_ready !== false;
+  const setup = "Check the LAN connection in FileVault settings.";
+  if (state === "ssh_reachable" && !manual) {
+    explanation = `SSH is reachable. Boot phase and FileVault state are not confirmed. ${setup}`;
+  }
   if (state === "running" && report?.runtime_check === "verified") {
     explanation = "Your Mac responded now at its Tailscale address with its verified server identity. No login password was used.";
   } else if (state === "unknown") {
     if (["unavailable", "stale", "timed_out"].includes(report?.runtime_check)) {
       label = "Unavailable";
-      explanation = "No fresh Tailscale response. The Mac may need unlocking, or its network connection may be unavailable. You can still connect with SSH over the LAN.";
+      explanation = "Tailscale didn’t respond. This doesn’t prove the Mac is locked. "
+        + (manual ? "You can still connect over the LAN." : setup);
       statusState = "unreachable";
     } else if (report?.runtime_check === "identity_needed") {
       label = "Verify Mac identity";
-      explanation = "The Mac responded over Tailscale. Use Connect with SSH to verify its server fingerprint once; you can stop before entering a password. Automatic checks never need your login password.";
+      explanation = "The Mac responded over Tailscale. " + (manual
+        ? "Use Connect with SSH to verify its fingerprint. You can stop before entering a password."
+        : setup);
       statusState = "unknown";
     } else if (report?.runtime_check === "name_unavailable") {
       label = "Tailscale name unavailable";
-      explanation = "FileVault could not resolve the Mac's Tailscale name. Check Home Assistant's internal DNS forwarding to the Tailscale app's MagicDNS proxy. Keep the Mac's full tailnet hostname in the shared connection. Manual LAN SSH remains available.";
+      explanation = "Check the full Tailscale hostname and Home Assistant’s internal DNS forwarding to MagicDNS. "
+        + (manual ? "Manual LAN SSH remains available." : setup);
       statusState = "unknown";
     }
   }

@@ -107,6 +107,10 @@ const outcomeNotices = {
   timed_out: "SSH timed out before the password attempt completed. No retry was made.",
   unknown: "The connection to FileVault was interrupted. The submitted attempt may still be running. Check its SSH activity and refresh status before trying again. No retry was made.",
 };
+const activityLabels = {
+  running: "Running", booting: "Waiting for startup", authenticated: "SSH accepted",
+  unconfirmed: "Unconfirmed", rejected: "Rejected", timed_out: "Timed out", unknown: "Unconfirmed",
+};
 const connectionErrors = {
   cooldown: "SSH cooldown is active. No new SSH connection was started and no password was sent.",
   busy: "An SSH operation is already in progress. Follow its activity below; no second attempt was started.",
@@ -133,8 +137,8 @@ function renderAvailability() {
     : "SSH cooldown is over. You can connect again now.";
   if (cooldownEnded && (byId("notice").textContent === connectionErrors.cooldown
       || byId("notice").textContent.startsWith("SSH cooldown is over."))) notice(endedMessage);
-  if (cooldownEnded && (localStage === connectionErrors.cooldown || localStage?.startsWith("SSH cooldown is over."))) {
-    localStage = endedMessage;
+  if (cooldownEnded && (localStage?.message === connectionErrors.cooldown || localStage?.message?.startsWith("SSH cooldown is over."))) {
+    localStage = {message: endedMessage};
     renderActivity();
   }
   node.hidden = !remaining && !recoveryBusy && !cooldownEnded;
@@ -155,12 +159,13 @@ function renderAvailability() {
 }
 function renderActivity() {
   const active = pending || !!preparation || activity?.active === true;
-  const summary = localStage || (activity?.active
+  const summary = localStage?.message || (activity?.active
     ? activity.events.at(-1)?.message || "SSH operation in progress…"
     : outcomeNotices[activity?.outcome] || activity?.events.at(-1)?.message || "");
   byId("ssh-activity").hidden = !summary;
   byId("ssh-activity").ariaBusy = String(active);
-  byId("activity-state").textContent = active ? "In progress" : activity?.outcome === "running" ? "Running" : "Complete";
+  const outcome = localStage ? localStage.outcome : activity?.outcome;
+  byId("activity-state").textContent = active ? "In progress" : activityLabels[outcome] ?? "Check details";
   byId("activity-summary").textContent = summary;
   placeDiagnostics();
   byId("dialog-activity").hidden = !pending;
@@ -212,8 +217,8 @@ async function loadRecovery() {
     const completed = activity?.active === true && next && !next.active && next.outcome;
     if (next === null && activity?.active && !report.busy) {
       activity = {...activity, active:false, outcome:"unconfirmed"};
-      localStage = "SSH activity is no longer available. FileVault may have restarted. The previous attempt's result is unconfirmed; no retry was made.";
-      notice(localStage, true);
+      localStage = {outcome: "unconfirmed", message: "SSH activity is no longer available. FileVault may have restarted. The previous attempt's result is unconfirmed; no retry was made."};
+      notice(localStage.message, true);
       await refresh();
     } else if (next) {
       if (next.active && !activity?.active) {
@@ -274,7 +279,12 @@ function diagnosticDisclosure(id, summaryId, top) {
     const parent = byId(discreet ? "diagnostics-bottom" : top);
     const focused = document.activeElement;
     const restore = focused && card.contains(focused);
-    if (card.parentElement !== parent) parent.append(card);
+    if (card.parentElement !== parent) {
+      const order = ["connection-checks", "manual-unlock", "ssh-activity"];
+      const next = discreet && order.slice(order.indexOf(id) + 1)
+        .map(byId).find(other => other.parentElement === parent);
+      parent.insertBefore(card, next || null);
+    }
     if (discreet && automaticallyOpened.delete(card)) {
       card.open = false;
     } else if (!discreet) {
@@ -304,6 +314,7 @@ function placeChecks() {
   const stale = lastRun !== null && (lastRun.state !== "complete" || age === null || age >= CHECK_FRESHNESS_SECONDS || age < 0);
   byId("checks-state").textContent = checkAbort ? "Checking…" : checkFailed || freshFailure ? "Needs attention"
     : passed ? "Passed" : stale ? "Stale" : "Unverified";
+  byId("checks-state").hidden = macRunning && !checkAbort && !checkFailed && !lastRun;
   byId("connectivity-results").dataset.stale = String(stale);
   byId("connectivity-status").dataset.stale = String(stale);
   if (!checkFailed && age !== null) {
@@ -324,7 +335,7 @@ function historyRunValid(run) {
     && (run.finished_at === null || (Number.isSafeInteger(run.finished_at) && run.finished_at >= run.started_at))
     && ["checking", "complete", "interrupted"].includes(run.state);
 }
-async function loadHistory(append = false) {
+async function loadHistory(append = false, directRun = null) {
   if (!sharedConnection || document.hidden || (append && !historyBefore)) return;
   historyAbort?.abort();
   const abort = new AbortController();
@@ -340,12 +351,14 @@ async function loadHistory(append = false) {
     const page = await response.json();
     if (historyAbort !== abort || abort.signal.aborted || !sameConnection(target, sharedConnection)) return;
     if (!sameConnection(target, page.connection) || !Array.isArray(page.results)
+        || (page.latest != null && !historyRunValid(page.latest))
         || page.results.length > 100 || !page.results.every(historyRunValid)) throw new Error("Invalid history");
     const rows = page.results.map(run => {
       const row = document.createElement("li");
       row.className = "kit-ledger-row";
       const title = document.createElement("strong");
-      title.textContent = `${dateLabel(run.started_at)} · ${run.state === "checking" ? "In progress" : run.state === "interrupted" ? "Interrupted by app restart" : "Saved result"}`;
+      const suffix = run.state === "checking" ? " · Checking" : run.state === "interrupted" ? " · Interrupted by app restart" : "";
+      title.textContent = dateLabel(run.started_at) + suffix;
       row.append(title);
       for (const [key, label, host] of [["lan", "LAN", target.host], ["tailscale", "Tailscale", target.tailscale_host]]) {
         const description = document.createElement("p");
@@ -369,18 +382,34 @@ async function loadHistory(append = false) {
       const success = page.last_success;
       byId("history-last-success").textContent = ["lan", "tailscale"].map(key => {
         const result = success?.[key];
-        return `${key === "lan" ? "LAN" : "Tailscale"}: last SSH reached ${dateLabel(result?.reachable_at)}, last identity verified ${dateLabel(result?.verified_at)}`;
-      }).join(". ") + ". Within retained history only.";
+        const label = key === "lan" ? "LAN" : "Tailscale";
+        if (!result?.reachable_at && !result?.verified_at) return `${label}: No saved success.`;
+        return `${label}: Last reached ${dateLabel(result?.reachable_at)}. Last verified ${dateLabel(result?.verified_at)}.`;
+      }).join("\n");
     }
     byId("history-list").append(...rows);
     historyBefore = Number.isSafeInteger(page.next) && page.next > 0 ? page.next : null;
     byId("history-more").hidden = !historyBefore;
-    byId("history-status").textContent = `Background checks run automatically. New observations expire after ${page.retention_days ?? 14} days; legacy history is preserved. Only matching endpoint settings are shown. No login credentials or raw diagnostic messages are saved.`;
+    byId("history-status").textContent = `Only checks for these settings are shown. New checks expire after ${page.retention_days ?? 14} days. Older legacy records are retained. No passwords or raw diagnostic messages are saved.`;
     placeChecks();
   } catch {
     if (historyAbort === abort) {
       byId("history-status").textContent = "Saved history unavailable. Check again explicitly; recovery remains available when configured.";
-      if (!append) { lastRun = null; byId("history-list").replaceChildren(); placeChecks(); }
+      if (!append) {
+        historyBefore = null;
+        byId("history-list").replaceChildren();
+        byId("history-last-success").textContent = "";
+        byId("history-more").hidden = true;
+        // Keep a result just obtained by Check connections, not evidence
+        // inherited from a prior refresh that we could no longer read.
+        if (!directRun || lastRun !== directRun) {
+          lastRun = null;
+          byId("connectivity-results").hidden = true;
+          byId("check-resolver").hidden = true;
+          if (!checkFailed) byId("connectivity-status").textContent = "Saved connection checks unavailable. Check again for current results.";
+        }
+        placeChecks();
+      }
     }
   } finally {
     clearTimeout(timer);
@@ -467,6 +496,9 @@ function connectionCheckReason() {
 function buttons() {
   unlock.hidden = !canUnlock;
   unlock.disabled = !canUnlock || pending || !!preparation || recoveryBlocked();
+  byId("manual-availability").textContent = canManual
+    ? "Confirm the Mac and its server identity before sending one password login over the LAN."
+    : "Set the Mac’s LAN address and username in FileVault settings to use manual SSH.";
   manual.hidden = !canManual;
   manual.disabled = !canManual || pending || !!preparation || recoveryBlocked();
   manual.textContent = preparation ? "Connecting…" : "Connect with SSH";
@@ -533,7 +565,7 @@ async function checkConnections() {
     if (checkAbort === abort) checkAbort = null;
     buttons();
     placeChecks();
-    await loadHistory();
+    await loadHistory(false, lastRun);
   }
 }
 function clearGrant() {
@@ -550,7 +582,7 @@ function clearGrant() {
   hostTrusted = false;
   password.disabled = false;
   byId("recovery-credentials").hidden = false;
-  byId("submit-recovery").hidden = false;
+  showPasswordStep(true);
   byId("prepare-recovery").hidden = true;
   clearTimeout(expiry);
   if (dialog.open) dialog.close();
@@ -566,13 +598,14 @@ function clearGrant() {
 }
 function render(report) {
   const view = presentation(report);
-  byId("state").textContent = view.label;
-  byId("explanation").textContent = view.explanation;
+  const running = view.statusState === "running";
+  byId("state").textContent = running ? "Mac is running" : view.label;
+  byId("explanation").textContent = running ? "" : view.explanation;
   byId("status-card").dataset.state = view.statusState;
   byId("status-card").dataset.tone = view.statusState === "running" ? "success"
     : ["verified_preboot", "ssh_reachable"].includes(view.statusState) ? "info"
     : view.statusState === "unreachable" ? "warning" : "neutral";
-  macRunning = view.statusState === "running";
+  macRunning = running;
   if (macRunning) recoveryNeedsAttention = false;
   placeDiagnostics();
   canUnlock = view.canUnlock;
@@ -581,16 +614,16 @@ function render(report) {
   if ((mode === "automatic" && !canUnlock) || (mode === "manual" && !canManual)) clearRecoveryRoute();
   buttons();
   if (report?.version) byId("app-version").textContent = report.version;
-  byId("transport").textContent = sharedConnection?.tailscale_host
-    ? "A fresh response from this Mac's Tailscale address checks whether its normal runtime is available. No login password is used. A failed check does not prove it is locked."
-    : "Add the Mac's optional Tailscale address to the same connection profile for automatic running checks. No saved login password or client key is needed.";
-  byId("manual-availability").textContent = canManual
-    ? "Password login is ready. New or changed servers require your confirmation first."
-    : "Set the shared Mac connection in app settings. Enter a password only when connecting.";
+  byId("transport").textContent = running && report?.runtime_check === "verified"
+    ? view.explanation
+    : sharedConnection?.tailscale_host
+      ? "Automatic checks use Tailscale without a login password. A failed check doesn’t prove the Mac is locked."
+      : "Add the Mac’s Tailscale address in FileVault settings for automatic running checks. No login password is needed.";
 }
 async function refresh() {
   if (pending || refreshing || preparation) return;
   refreshing = true;
+  byId("refresh").setAttribute("aria-busy", "true");
   buttons();
   const current = ++epoch;
   const abort = new AbortController();
@@ -606,9 +639,6 @@ async function refresh() {
       if (typeof report.manual_ready === "boolean") canManual = report.manual_ready;
       configuration(report);
       buttons();
-      byId("manual-availability").textContent = canManual
-        ? "Password login is ready. New or changed servers require your confirmation first."
-        : "Set the shared Mac connection in app settings. Enter a password only when connecting.";
     } catch { /* Existing capability remains usable; the server is authoritative. */ }
   })();
   try {
@@ -620,7 +650,7 @@ async function refresh() {
     byId("service-status").textContent = "Status service connected";
     byId("service-status").dataset.kind = "ok";
     if (noticeSource === "status") notice("");
-    byId("last-checked").textContent = `Checked ${new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}`;
+    byId("last-checked").textContent = `Checked at ${new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}`;
   } catch {
     if (current !== epoch) return;
     render(null);
@@ -633,9 +663,15 @@ async function refresh() {
     clearTimeout(timer);
     if (refreshAbort === abort) refreshAbort = null;
     refreshing = false;
+    byId("refresh").removeAttribute("aria-busy");
     buttons();
     await loadHistory();
   }
+}
+function showPasswordStep(ready) {
+  byId("confirm-target").hidden = !ready;
+  byId("password-field").hidden = !ready;
+  byId("submit-recovery").hidden = !ready;
 }
 async function prepare(selectedMode) {
   const allowed = selectedMode === "manual" ? canManual : canUnlock;
@@ -657,7 +693,7 @@ async function prepare(selectedMode) {
   cooldownEnded = false;
   renderAvailability();
   activity = null;
-  localStage = "Connecting to the Mac's SSH server… No password has been sent.";
+  localStage = {message: "Connecting to the Mac's SSH server… No password has been sent."};
   notice("");
   renderActivity();
   buttons();
@@ -692,33 +728,36 @@ async function prepare(selectedMode) {
         ? "Trust verified new identity" : "Trust this SSH server";
       byId("host-trust-status").textContent = target.trust_status === "changed"
         ? "The server identity has changed. Verify the fingerprint independently before trusting this identity. No password has been sent."
-        : hostTrusted ? "Recognized SSH server. Sign in with your account password below; no client key is needed."
+        : hostTrusted ? "Recognized SSH server."
           : "First connection to this server. Verify the fingerprint before trusting it. No password has been sent.";
       password.disabled = !hostTrusted;
+      showPasswordStep(hostTrusted);
     }
     nonce = grant.nonce;
     expiry = setTimeout(clearRecoveryRoute, 60_000);
     byId("manual-details").hidden = selectedMode !== "manual";
     byId("recovery-title").textContent = selectedMode === "manual" ? "Manual SSH unlock" : "Unlock FileVault";
     byId("attempt-help").textContent = selectedMode === "manual"
-      ? "Send one password login to this Mac. Then watch authentication and startup checks here."
+      ? "One login attempt. No automatic retries."
       : "Enter the password for this attempt. The field clears as soon as you submit.";
     byId("password-help").hidden = selectedMode !== "manual";
     byId("submit-recovery").textContent = selectedMode === "manual" ? "Send one SSH attempt" : "Unlock";
     byId("submit-recovery").disabled = selectedMode === "manual";
     showRecoveryStatus("");
     navigation.go({ mode: selectedMode }, { opener: dialogOpener });
-    if (selectedMode === "manual") (hostTrusted ? confirmation : byId("host-confirm")).focus();
+    byId("recovery-body").scrollTop = 0;
+    if (selectedMode === "manual") (hostTrusted ? confirmation : byId("manual-key")).focus();
     else password.focus();
   } catch (error) {
     if (preparation === abort) {
       const timedOut = abort.signal.aborted;
       clearRecoveryRoute();
-      localStage = timedOut
+      const message = timedOut
         ? "The SSH connection timed out. No password was sent. Check the Mac's LAN connection and try again."
         : error instanceof ConnectionFailure ? error.message
           : "The SSH connection could not be prepared. Check the Mac's LAN address and try again. No password was sent.";
-      notice(localStage, true);
+      localStage = {message, outcome: timedOut ? "timed_out" : undefined};
+      notice(message, true);
       renderActivity();
       await loadRecovery();
     }
@@ -762,8 +801,9 @@ byId("trust-host").addEventListener("click", async () => {
     byId("host-trust").hidden = true;
     byId("host-trust-status").textContent = "Server identity remembered. Enter a password for one attempt, or cancel to use automatic checks without a password.";
     password.disabled = false;
+    showPasswordStep(true);
     byId("submit-recovery").disabled = !confirmation.checked;
-    password.focus();
+    (confirmation.checked ? password : confirmation).focus();
   } catch {
     clearRecoveryRoute();
     notice("Server identity confirmation did not complete. Connect again explicitly; no password was sent.", true);
@@ -802,15 +842,15 @@ byId("recovery-form").addEventListener("submit", async (event) => {
   byId("recovery-title").textContent = "Unlocking Mac…";
   byId("attempt-help").textContent = "Waiting for SSH to finish and the Mac to come online. No second password attempt will be sent.";
   byId("submit-recovery").textContent = "Waiting for SSH…";
-  localStage = "Sending one SSH password attempt. Waiting for authentication and macOS startup…";
+  localStage = {message: "Sending one SSH password attempt. Waiting for authentication and macOS startup…"};
   renderActivity();
   scheduleRecovery();
   const outcome = await submitOnce(password, grant, fetch, selectedMode);
   pending = false;
   clearRecoveryRoute();
   confirmation.disabled = false;
-  localStage = outcomeNotices[outcome] || connectionErrors[outcome];
-  notice(localStage, Object.hasOwn(connectionErrors, outcome) || ["rejected", "timed_out", "unconfirmed", "unknown"].includes(outcome));
+  localStage = {outcome, message: outcomeNotices[outcome] || connectionErrors[outcome]};
+  notice(localStage.message, Object.hasOwn(connectionErrors, outcome) || ["rejected", "timed_out", "unconfirmed", "unknown"].includes(outcome));
   renderActivity();
   await Promise.allSettled([loadRecovery(), refresh()]);
 });

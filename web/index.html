@@ -17,119 +17,132 @@
     </header>
     <main class="recovery-layout">
       <div class="page-heading">
-        <h1>Mac recovery</h1>
+        <h1 id="status-title">Mac status</h1>
         <button id="refresh" class="quiet" type="button">Refresh status</button>
       </div>
       <p id="notice" class="notice" role="status" aria-live="polite"></p>
       <p id="configuration" class="notice configuration" role="status" hidden></p>
       <p id="recovery-availability" class="notice availability" role="status" hidden></p>
-      <div id="activity-top">
-      <details id="ssh-activity" class="activity-card diagnostic-card kit-disclosure" aria-labelledby="ssh-activity-title" open hidden>
-        <summary id="ssh-activity-title">SSH activity <span id="activity-state" class="eyebrow"></span></summary>
-        <div class="diagnostic-content">
-        <p id="activity-summary" role="status" aria-live="polite"></p>
-        <ol id="activity-log" class="activity-log" aria-label="SSH diagnostics"></ol>
-        <p class="field-help">Live SSH and startup diagnostics. Passwords and raw server output are never recorded.</p>
-        </div>
-      </details>
-      </div>
-      <section id="status-card" class="recovery-card kit-lead" aria-labelledby="status-title" data-state="unknown" data-tone="neutral">
-        <div class="status-content">
-          <p id="status-title" class="eyebrow">MAC STATUS</p>
-          <h2 id="state" class="kit-lead-title">Unknown</h2>
-          <p id="explanation" class="muted">No verified status observation is available.</p>
-          <button id="unlock" type="button" hidden disabled>Unlock FileVault</button>
-        </div>
-        <section class="profile-summary" aria-labelledby="connection-title">
-          <div><h3 id="connection-title">Shared connection</h3>
-            <p class="field-help">Managed in FileVault app settings for manual login and automatic checks.</p></div>
-          <dl class="kit-detail-list"><div><dt>LAN password connection</dt><dd id="shared-target">Not configured</dd></div>
-            <div><dt>Tailscale running check</dt><dd id="shared-runtime">Optional, not configured</dd></div></dl>
-        </section>
-        <div class="connection-bar"><span id="last-checked" class="last-checked">No recent observation</span></div>
+      <section id="status-card" class="recovery-card" aria-labelledby="status-title" data-state="unknown" data-tone="neutral">
+        <svg class="mac-symbol" viewBox="0 0 72 66" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="6" width="60" height="42" rx="5"/>
+          <path d="M4 39h60M28 48l-2 10m14-10 2 10M22 58h24"/>
+          <circle class="state-mark" cx="56" cy="46" r="13"/>
+          <path class="running" d="m50 46 4 4 8-9"/>
+          <g class="preboot">
+            <rect x="50" y="44" width="12" height="9" rx="2"/>
+            <path d="M52 44v-2a4 4 0 0 1 8 0v2"/>
+          </g>
+          <path class="online" d="m50 42 4 4-4 4m7 0h5"/>
+          <path class="offline" d="M50 46h12"/>
+          <path class="unknown" d="M52 43a4 4 0 1 1 6 3q-2 1-2 3m0 4v.1"/>
+        </svg>
+        <h2 id="state" class="kit-reading" aria-live="polite">Checking…</h2>
+        <p id="last-checked" class="last-checked">Waiting for status</p>
+        <p id="explanation" class="muted"></p>
+        <button id="unlock" type="button" hidden disabled>Unlock FileVault</button>
       </section>
-      <p id="setup-note" class="field-help" hidden></p>
-      <div id="checks-top">
-      <details id="connection-checks" class="connectivity-card diagnostic-card kit-disclosure" aria-labelledby="connectivity-title" open>
-        <summary id="connectivity-title">Connection checks <span id="checks-state" class="eyebrow">Unverified</span></summary>
-        <div class="diagnostic-content">
-        <div class="connectivity-heading"><div>
-          <p class="field-help">Check both addresses from FileVault before signing in. These checks do not unlock the Mac or remember a server identity.</p></div>
-          <div class="kit-action-with-hint">
-            <button id="check-connections" class="quiet" type="button" aria-describedby="check-connections-help" disabled>Check connections</button>
-            <small id="check-connections-help" class="muted" aria-live="polite">Loading the shared Mac connection…</small>
+
+      <div id="activity-top">
+        <details id="ssh-activity" class="diagnostic-card kit-disclosure" aria-labelledby="ssh-activity-title" open hidden>
+          <summary id="ssh-activity-title">SSH activity <span id="activity-state" class="summary-state"></span></summary>
+          <div class="diagnostic-content">
+            <p id="activity-summary" role="status" aria-live="polite"></p>
+            <ol id="activity-log" class="activity-log" aria-label="SSH diagnostics"></ol>
+            <p class="field-help">Live connection and startup checks. Passwords and raw server output aren’t recorded.</p>
           </div>
-        </div>
-        <p id="connectivity-status" class="field-help" role="status" aria-live="polite">No connection check yet.</p>
-        <dl id="connectivity-results" class="kit-detail-list" hidden><div><dt>LAN</dt><dd id="check-lan"></dd></div>
-          <div><dt>Tailscale</dt><dd id="check-tailscale"></dd></div></dl>
-        <p id="check-resolver" class="field-help" hidden></p>
-        <details class="check-history kit-disclosure">
-          <summary>Saved check history</summary>
-          <p id="history-status" class="field-help" role="status">Loading history…</p>
-          <p id="history-last-success" class="field-help"></p>
-          <ol id="history-list" class="kit-ledger"></ol>
-          <button id="history-more" class="quiet" type="button" hidden>Earlier checks</button>
         </details>
-        </div>
-      </details>
       </div>
+
       <div id="manual-top">
-      <details id="manual-unlock" class="manual-card diagnostic-card kit-disclosure" aria-labelledby="manual-title" open>
-        <summary id="manual-title">Manual SSH unlock</summary>
-        <div class="manual-content diagnostic-content">
-        <div><p class="eyebrow">YOU'RE IN CONTROL</p>
-          <p class="muted">Send one password login to your trusted Mac, even when automatic status is unknown or running. You confirm the target first.</p>
-          <p id="manual-availability" class="field-help">Set the shared Mac connection in app settings. Enter a password only when connecting.</p></div>
-        <button id="manual-ssh" type="button" hidden disabled>Connect with SSH</button>
-        </div>
-      </details>
+        <details id="manual-unlock" class="diagnostic-card kit-disclosure" aria-labelledby="manual-title" open>
+          <summary id="manual-title">Recovery options</summary>
+          <div class="manual-content diagnostic-content" role="group" aria-label="Manual SSH unlock">
+            <div>
+              <p id="manual-availability" class="muted">Set the Mac connection in FileVault settings.</p>
+            </div>
+            <button id="manual-ssh" type="button" aria-describedby="manual-availability" hidden disabled>Connect with SSH</button>
+          </div>
+        </details>
       </div>
-      <div class="recovery-notes">
-        <section class="recovery-note" aria-labelledby="availability-title">
-          <h3 id="availability-title">Recovery availability</h3>
-          <p id="transport" class="muted">Automatic status checks never need a saved login password.</p>
-        </section>
-        <section class="recovery-note" aria-labelledby="privacy-title">
-          <h3 id="privacy-title">Your password stays temporary</h3>
-          <p class="muted">Designed for one attempt, without saving a password or writing it to Home Assistant history.</p>
-        </section>
+
+      <div id="checks-top">
+        <details id="connection-checks" class="diagnostic-card kit-disclosure" aria-labelledby="connectivity-title" open>
+          <summary id="connectivity-title">Connection details <span id="checks-state" class="summary-state">Unverified</span></summary>
+          <div class="diagnostic-content">
+            <section class="profile-summary" aria-labelledby="connection-title">
+              <h3 id="connection-title">Shared connection</h3>
+              <dl class="kit-detail-list">
+                <div><dt>LAN login</dt><dd id="shared-target">Not configured</dd></div>
+                <div><dt>Tailscale check</dt><dd id="shared-runtime">Optional, not configured</dd></div>
+              </dl>
+              <p id="transport" class="field-help">Automatic checks don’t need a saved login password.</p>
+              <p id="setup-note" class="field-help" hidden></p>
+            </section>
+            <div class="connectivity-heading">
+              <div>
+                <h3>Connection checks</h3>
+                <p class="field-help">Check both addresses without signing in, unlocking the Mac, or trusting a server.</p>
+              </div>
+              <div class="kit-action-with-hint">
+                <button id="check-connections" class="quiet" type="button" aria-describedby="check-connections-help" disabled>Check connections</button>
+                <small id="check-connections-help" class="muted" aria-live="polite">Loading the shared Mac connection…</small>
+              </div>
+            </div>
+            <p id="connectivity-status" class="field-help" role="status" aria-live="polite">No connection check yet.</p>
+            <dl id="connectivity-results" class="kit-detail-list" hidden>
+              <div><dt>LAN</dt><dd id="check-lan"></dd></div>
+              <div><dt>Tailscale</dt><dd id="check-tailscale"></dd></div>
+            </dl>
+            <p id="check-resolver" class="field-help" hidden></p>
+            <details class="check-history kit-disclosure">
+              <summary>Saved check history</summary>
+              <ol id="history-list" class="kit-ledger"></ol>
+              <button id="history-more" class="quiet" type="button" hidden>Earlier checks</button>
+              <p id="history-last-success" class="field-help"></p>
+              <p id="history-status" class="field-help" role="status">Loading history…</p>
+            </details>
+          </div>
+        </details>
       </div>
       <section id="diagnostics-bottom" aria-label="Recovery tools and diagnostics"></section>
     </main>
     <dialog id="recovery" class="dialog-panel" aria-labelledby="recovery-title">
       <form id="recovery-form" autocomplete="off">
-        <div class="dialog-heading"><div>
-        <p class="eyebrow">ONE-TIME RECOVERY</p>
-        <h2 id="recovery-title">Unlock FileVault</h2>
-        <p id="attempt-help" class="muted">Enter the password for this attempt. The field clears as soon as you submit.</p>
-        </div></div>
-        <div class="dialog-body">
-        <div id="recovery-credentials">
-        <div id="manual-details" hidden>
-          <dl class="target-details kit-detail-list"><div><dt>SSH account</dt><dd id="manual-target"></dd></div><div><dt>Server fingerprint</dt><dd id="manual-key"></dd></div></dl>
-          <p id="host-trust-status" class="muted"></p>
-          <div id="host-trust" hidden>
-            <label class="confirmation"><input id="host-confirm" type="checkbox">I verified this server fingerprint using a trusted source.</label>
-            <button id="trust-host" type="button" disabled>Trust this SSH server</button>
-            <p class="field-help">Only the server's public identity is remembered. Your password is never saved.</p>
+        <div class="dialog-heading">
+          <div>
+            <h2 id="recovery-title">Unlock FileVault</h2>
+            <p id="attempt-help" class="muted">Enter the password for this attempt. The field clears as soon as you submit.</p>
           </div>
-          <label class="confirmation"><input id="manual-confirm" type="checkbox">I confirm this target and one SSH password attempt.</label>
         </div>
-        <label for="password">Password</label>
-        <input id="password" type="password" autocomplete="off" aria-describedby="password-help"
-          spellcheck="false" autocapitalize="none" maxlength="1024" required>
-        </div>
-        <div id="dialog-activity" hidden><h3>SSH activity</h3><ol id="dialog-log" class="activity-log" aria-label="SSH diagnostics"></ol></div>
-        <p id="password-help" class="field-help">For a new server, trust its fingerprint before entering a password.</p>
+        <div id="recovery-body" class="dialog-body">
+          <div id="recovery-credentials">
+            <div id="manual-details" hidden>
+              <dl class="target-details kit-detail-list"><div><dt>SSH account</dt><dd id="manual-target"></dd></div><div><dt>Server fingerprint</dt><dd id="manual-key" tabindex="-1"></dd></div></dl>
+              <p id="host-trust-status" class="muted"></p>
+              <div id="host-trust" hidden>
+                <label class="confirmation"><input id="host-confirm" type="checkbox">I verified this server fingerprint using a trusted source.</label>
+                <button id="trust-host" type="button" disabled>Trust this SSH server</button>
+                <p class="field-help">Only the server's public identity is remembered. Your password is never saved.</p>
+              </div>
+              <label id="confirm-target" class="confirmation"><input id="manual-confirm" type="checkbox">I confirm this target and one SSH password attempt.</label>
+            </div>
+            <div id="password-field">
+              <label for="password">Password</label>
+              <input id="password" type="password" autocomplete="off" aria-describedby="password-help"
+                spellcheck="false" autocapitalize="none" maxlength="1024" required>
+              <p id="password-help" class="field-help">Cleared on submit. Never saved to Home Assistant history.</p>
+            </div>
+          </div>
+          <div id="dialog-activity" hidden><h3>SSH activity</h3><ol id="dialog-log" class="activity-log" aria-label="SSH diagnostics"></ol></div>
         </div>
         <div class="dialog-footer">
-        <p id="recovery-status" role="status" aria-live="polite"></p>
-        <div class="actions">
-          <button type="button" id="cancel-recovery" class="quiet">Cancel</button>
-          <button type="button" id="prepare-recovery" hidden>Start connection</button>
-          <button type="submit" id="submit-recovery">Unlock</button>
-        </div>
+          <p id="recovery-status" role="status" aria-live="polite"></p>
+          <div class="actions">
+            <button type="button" id="cancel-recovery" class="quiet">Cancel</button>
+            <button type="button" id="prepare-recovery" hidden>Start connection</button>
+            <button type="submit" id="submit-recovery">Unlock</button>
+          </div>
         </div>
       </form>
     </dialog>
