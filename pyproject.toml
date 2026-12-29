@@ -8,9 +8,9 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-  "pytest-homeassistant==2026.12.2",
+  "pytest-homeassistant==2026.12.3",
   "aiohasupervisor==0.11.0",
-  "ruff==0.17.7",
+  "ruff==0.17.8",
   "ty==1.5.0",
 ]
 
