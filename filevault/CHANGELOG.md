@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.27
+
+- Show the first recovery status directly below the title and refresh control
+  in Home Assistant. Keep the full header when opened separately.
+
 ## 0.1.26
 
 - Keep the current state and saved connection together on small screens.

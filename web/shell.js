@@ -7,6 +7,8 @@ if (!(header instanceof HTMLElement) || !(footer instanceof HTMLElement) || !(re
   throw new Error("The app shell is unavailable.");
 }
 const shell = mountAppShell({
+  viewBar: document.querySelector(".page-heading"),
+  refresh,
   name: "FileVault",
   header,
   footer,
