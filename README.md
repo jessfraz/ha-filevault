@@ -94,12 +94,12 @@ configuration, or raw diagnostics. Interrupted runs remain interrupted after
 restart. An accepted check finishes and saves its bounded result if the browser
 stops waiting; it never authenticates or retries a login.
 
-While the Mac is currently confirmed Running, SSH activity, connection checks,
-and manual SSH unlock sit below the main controls as click-to-expand sections,
-following Shipments' installation section. Active recovery and current failures
-stay expanded and prominent. When Running is no longer confirmed, the tools
-expand in their usual positions, even if saved connection checks passed. Saved
-history never establishes Running. Checks continue while sections are collapsed.
+The status screen shows the Mac’s latest observation and check time.
+Expand **Connection details** for the shared addresses, connection checks
+and history, or **Recovery options** for manual SSH. Active recovery and
+current failures stay prominent. When Running is no longer confirmed, the
+tools expand even if saved checks passed. Checks continue while collapsed.
+Saved history never establishes Running.
 
 When a MagicDNS name fails here, inspect DNS forwarding from the app network
 namespace. A successful lookup from a different HA app does not establish the
@@ -145,11 +145,10 @@ and reports Running. It does not prove desktop login or application health.
 
 DNS failure, timeout, missing identity verification, or unreachable tailnet is
 reported distinctly. Failure may mean the Mac needs unlocking, or networking
-may be unavailable. When trusted LAN SSH responds while Tailscale is offline,
-the UI shows Locked and offers manual SSH unlock. This is the recovery display
-rule; it does not enable the separate verified-preboot credential path.
-Old observations cannot establish Running. A trusted LAN handshake by itself
-means SSH online.
+may be unavailable. A trusted LAN handshake by itself shows **SSH online**
+and offers manual SSH. It cannot establish the boot phase or FileVault state.
+**Locked** requires verified preboot evidence. Old observations cannot
+establish Running.
 
 The Tailscale path relies on the existing Mac's normal-OS Tailscale service.
 Its actual cold-boot availability and the app container's route must be checked

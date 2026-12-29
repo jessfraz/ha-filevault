@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.28
+
+- Separate the last observation from connection details and recovery steps.
+  Keep unsuccessful checks, prerequisites and confirmation prompts explicit.
+
 ## 0.1.27
 
 - Show the first recovery status directly below the title and refresh control

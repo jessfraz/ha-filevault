@@ -51,8 +51,8 @@ attempt. The unsent password clears and focus returns to the opening control.
 While a submitted operation is in progress, dismissal waits for its result;
 there is no cancellation or retry disguised as closing the dialog.
 
-Open the app and choose Connect with SSH. The displayed LAN account comes from
-the same Mac profile shown above status. A new or changed server identity needs
+Open Recovery options and choose Connect with SSH. The displayed LAN account
+comes from Connection details. A new or changed server identity needs
 independent fingerprint verification, a checked confirmation, and a click on
 Trust this SSH server before password entry becomes available. A changed key
 is never silently accepted. Public host identity is different from a client
@@ -79,9 +79,11 @@ The actual peer must be in a Tailscale address range. A bare banner, cached
 controller presence, LAN response, or stale observation cannot establish this
 Running state. Required applications and desktop login remain separate checks.
 
-Trusted LAN SSH together with offline Tailscale shows Locked and offers SSH
-unlock. Without the LAN response, status remains unavailable. Name resolution,
-timeout, and identity setup have separate guidance.
+Trusted LAN SSH with offline Tailscale shows SSH online and offers manual
+SSH. A failed Tailscale check does not prove the Mac is locked. Locked
+requires verified preboot evidence. Without the LAN response, status remains
+unavailable. Name resolution, timeout, and identity setup have separate
+guidance.
 Verify this app container's route before claiming deployed live detection.
 Repeated supervised Mac unlocks have validated manual SSH recovery. Power-loss
 behavior and compatibility with new deployments still need separate validation.
