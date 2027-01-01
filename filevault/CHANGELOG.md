@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.29
+
+- Use the extra width for recovery and connection checks without expanding
+  private details or changing the unlock flow.
+
 ## 0.1.28
 
 - Separate the last observation from connection details and recovery steps.
