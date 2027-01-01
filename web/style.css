@@ -5,13 +5,23 @@ p { line-height: 1.5; }
 .muted, .field-help { color: var(--muted); font-size: .875rem; }
 .field-help { margin-top: 8px; }
 
-.recovery-layout { padding-bottom: 24px; }
+.recovery-layout { container-type: inline-size; padding-bottom: 24px; }
 .page-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .page-heading h1 { font-size: 1.125rem; letter-spacing: -.02em; font-weight: 650; }
 #refresh[aria-busy="true"] { opacity: .65; cursor: progress; }
-.recovery-layout > :is(#status-card, div[id], .notice, #diagnostics-bottom) {
+.recovery-layout > .notice, .recovery-overview {
   max-inline-size: 42rem;
   margin-inline: auto;
+}
+.recovery-overview { row-gap: 0; }
+.diagnostics { container-type: inline-size; }
+@container (min-width: 36em) {
+  .recovery-overview {
+    max-inline-size: 62rem;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+  .recovery-overview > .diagnostics { padding-block-start: 20px; }
+  .recovery-overview > .recovery-card[data-state="running"] { padding-block: 24px; }
 }
 .notice:not(:empty) { margin-block: 12px; font-size: .9375rem; }
 .notice.configuration { color: var(--kit-warning-ink); background: var(--kit-warning-fill); border: none; }
@@ -98,7 +108,7 @@ p { line-height: 1.5; }
 .check-history li p { margin-top: 6px; color: var(--muted); }
 #history-last-success { white-space: pre-line; }
 #history-last-success:empty, #history-list:empty { display: none; }
-@media (max-width: 640px) {
+@container (max-width: 40em) {
   .manual-content, .connectivity-heading { flex-direction: column; align-items: stretch; gap: 12px; }
   .connectivity-heading .kit-action-with-hint { max-inline-size: none; justify-items: stretch; text-align: start; }
 }
